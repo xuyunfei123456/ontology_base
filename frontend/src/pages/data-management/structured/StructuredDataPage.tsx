@@ -64,37 +64,62 @@ export default function StructuredDataPage() {
 
   useEffect(() => { load() }, [])
 
-  // Join pipelines with their curated datasets
+  // Join all live curated datasets with their producing pipelines so /data overview
+  // and /data/structured always show the exact same live datasets (including earlier runs).
   const allRows = useMemo<Row[]>(() => {
-    const curatedById = new Map(curated.map(c => [c.id, c]))
-    const rows: Row[] = []
+    const pipelineById = new Map(pipelines.map(pl => [pl.id, pl]))
+    const pipelineByCuratedId = new Map<string, Pipeline>()
     pipelines.forEach(pl => {
-      const ids: string[] = pl.target_curated_ids ?? []
-      if (ids.length > 0) {
-        ids.forEach(cid => {
-          const c = curatedById.get(cid)
-          if (c) rows.push({
-            pipelineId: pl.id, pipelineName: pl.name, domain: pl.domain || t('data.domain_general'),
-            curatedId: c.id, curatedName: c.name, curatedStatus: c.status || 'pending_review',
-          })
+      (pl.target_curated_ids ?? []).forEach(cid => {
+        if (!pipelineByCuratedId.has(cid)) pipelineByCuratedId.set(cid, pl)
+      })
+    })
+
+    const rows: Row[] = []
+    const matchedPipelineIds = new Set<string>()
+
+    curated.forEach(c => {
+      const pl =
+        (c.produced_by_pipeline_id ? pipelineById.get(c.produced_by_pipeline_id) : undefined)
+        ?? pipelineByCuratedId.get(c.id)
+        ?? pipelines.find(p => c.name.startsWith(p.name))
+      if (pl) {
+        matchedPipelineIds.add(pl.id)
+        rows.push({
+          pipelineId: pl.id,
+          pipelineName: pl.name,
+          domain: pl.domain || t('data.domain_general'),
+          curatedId: c.id,
+          curatedName: c.name,
+          curatedStatus: c.status || 'pending_review',
         })
       } else {
-        const matched = curated.filter(c => c.name.startsWith(pl.name))
-        if (matched.length > 0) {
-          matched.forEach(c => rows.push({
-            pipelineId: pl.id, pipelineName: pl.name, domain: pl.domain || t('data.domain_general'),
-            curatedId: c.id, curatedName: c.name, curatedStatus: c.status || 'pending_review',
-          }))
-        } else {
-          rows.push({
-            pipelineId: pl.id, pipelineName: pl.name, domain: pl.domain || t('data.domain_general'),
-            curatedId: '', curatedName: '—', curatedStatus: '',
-          })
-        }
+        rows.push({
+          pipelineId: c.produced_by_pipeline_id || '',
+          pipelineName: '—',
+          domain: t('data.domain_general'),
+          curatedId: c.id,
+          curatedName: c.name,
+          curatedStatus: c.status || 'pending_review',
+        })
       }
     })
+
+    pipelines.forEach(pl => {
+      if (!matchedPipelineIds.has(pl.id)) {
+        rows.push({
+          pipelineId: pl.id,
+          pipelineName: pl.name,
+          domain: pl.domain || t('data.domain_general'),
+          curatedId: '',
+          curatedName: '—',
+          curatedStatus: '',
+        })
+      }
+    })
+
     return rows
-  }, [pipelines, curated])
+  }, [pipelines, curated, t])
 
   const filtered = useMemo(() => {
     const pq = pipelineFilter.toLowerCase()
@@ -113,6 +138,10 @@ export default function StructuredDataPage() {
 
   const handleDeleted = (id: string) => {
     setCurated(prev => prev.filter(c => c.id !== id))
+    setPipelines(prev => prev.map(pl => ({
+      ...pl,
+      target_curated_ids: (pl.target_curated_ids ?? []).filter(cid => cid !== id),
+    })))
     setPanelRow(null)
     setDeleteRow(null)
   }
@@ -128,14 +157,15 @@ export default function StructuredDataPage() {
   }
 
   const handleQuickDelete = async () => {
-    if (!deleteRow?.curatedId) return
+    if (!deleteRow?.curatedId || deleting) return
     setDeleting(true)
     try {
       await curatedApi.delete(deleteRow.curatedId)
       handleDeleted(deleteRow.curatedId)
     } catch {
-      setDeleting(false)
       setDeleteRow(null)
+    } finally {
+      setDeleting(false)
     }
   }
 

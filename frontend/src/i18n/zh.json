@@ -260,6 +260,8 @@
   "actions": {
     "add": "添加动作",
     "empty": "暂无动作",
+    "no_match": "未找到匹配的动作",
+    "ph_search": "搜索名称 / 描述...",
     "delete_title": "删除动作",
     "delete_confirm": "确定删除动作「{{name}}」吗？此操作不可撤销。",
     "col_name": "名称",
@@ -802,7 +804,11 @@
     "retry": "重试",
     "confirm_delete": "确认删除",
     "unknown": "未知",
-    "none": "暂无"
+    "none": "暂无",
+    "pagination_total": "共 {{total}} 条（显示 {{start}}-{{end}}）",
+    "pagination_per_page": "每页",
+    "pagination_prev": "上一页",
+    "pagination_next": "下一页"
   },
   "audit": {
     "title": "AI 质量审查",
@@ -1015,8 +1021,24 @@
     "regenerate": "重新生成",
     "link_desc": "关联已审批的 Curated Dataset，配置字段映射后即可构建本体实体。",
     "link_dataset_button": "关联数据集",
+    "build_all": "全量重建本体",
+    "building_all": "全量构建中...",
+    "build_all_hint": "重新执行全部 Mapping，自动推断实体关系（含孤立实体语义连边）、发现逻辑规则与动作，并同步写入图谱与向量库。",
+    "build_all_done": "全量构建完成：实例 {{instances}} 条、关系 {{relations}} 条、逻辑规则 {{logic}} 条、动作 {{actions}} 个。",
+    "build_all_failed": "全量构建失败",
     "empty_title": "尚未关联任何 Curated Dataset",
-    "empty_hint": "点击右上角\"关联数据集\"开始配置 Mapping"
+    "empty_hint": "点击右上角\"关联数据集\"开始配置 Mapping",
+    "select_multiple_hint": "可多选 Curated Dataset 同时生成并关联 Mapping",
+    "selected_count": "已选 {{count}} 个",
+    "select_all_unlinked": "全选未关联",
+    "clear_selection": "清空选择",
+    "already_linked": "已关联",
+    "search_datasets": "搜索数据集名称...",
+    "suggesting_progress": "正在生成映射建议 ({{done}}/{{total}})...",
+    "saving_progress": "正在保存 Mapping ({{done}}/{{total}})...",
+    "auto_generate_count": "自动生成 Mapping ({{count}})",
+    "confirm_save_count": "确认并保存 Mapping ({{count}})",
+    "remove_item": "移除"
   },
   "graph": {
     "uncategorized": "未分类",

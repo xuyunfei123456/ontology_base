@@ -240,6 +240,7 @@ export default function AuditTab({ ontologyId }: { ontologyId: string }) {
     pollRef.current?.()
     setPollTimedOut(false)
     let attempts = 0
+    let queuedAttempts = 0
     let cancelled = false
     pollRef.current = () => { cancelled = true }
 
@@ -255,6 +256,11 @@ export default function AuditTab({ ontologyId }: { ontologyId: string }) {
         if (status.status === 'completed' || status.status === 'failed') {
           setPollTimedOut(false)
           return
+        }
+        if (status.status === 'queued') {
+          if (++queuedAttempts >= 30) { setPollTimedOut(true); return }
+        } else {
+          queuedAttempts = 0
         }
         setTimeout(poll, 2000)
       } catch {
@@ -287,7 +293,7 @@ export default function AuditTab({ ontologyId }: { ontologyId: string }) {
     }
   }
 
-  const isAuditing = taskStatus && taskStatus.status !== 'completed' && taskStatus.status !== 'failed'
+  const isAuditing = !pollTimedOut && taskStatus && taskStatus.status !== 'completed' && taskStatus.status !== 'failed'
   const currentPct = taskStatus?.progress?.pct ?? 0
   const currentStage = taskStatus?.progress?.stage ?? ''
   const trace = taskStatus?.react_trace ?? []

@@ -1,5 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
+from typing import Optional
 from app.deps import get_db, get_current_user, require_editor
 from app.models.user import User
 from app.services.ontology_access import GrantDenied, require_project_grant
@@ -19,10 +21,42 @@ def _grant(db: Session, actor: User, ontology_id: str, capability: str) -> dict:
         raise HTTPException(status_code=404, detail="ONTOLOGY_NOT_FOUND") from exc
 
 @router.get("")
-def list_logic(ontology_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def list_logic(
+    ontology_id: str,
+    page: Optional[int] = Query(None, ge=1),
+    page_size: Optional[int] = Query(None, ge=1, le=200),
+    search: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     _grant(db, current_user, ontology_id, "read")
-    items = db.query(LogicRule).filter(LogicRule.ontology_id == ontology_id).all()
-    return {"data": [LogicRuleOut.model_validate(r).model_dump() for r in items]}
+    q = db.query(LogicRule).filter(LogicRule.ontology_id == ontology_id)
+    if page is None and page_size is None:
+        items = q.all()
+        return {"data": [LogicRuleOut.model_validate(r).model_dump() for r in items]}
+
+    if search and search.strip():
+        like = f"%{search.strip()}%"
+        q = q.filter(
+            or_(
+                LogicRule.name_cn.ilike(like),
+                LogicRule.name_en.ilike(like),
+                LogicRule.description.ilike(like),
+                LogicRule.definition.ilike(like),
+            )
+        )
+    total = q.count()
+    p = page or 1
+    ps = page_size or 20
+    items = q.order_by(LogicRule.created_at.desc(), LogicRule.id.asc()).offset((p - 1) * ps).limit(ps).all()
+    return {
+        "data": {
+            "items": [LogicRuleOut.model_validate(r).model_dump() for r in items],
+            "total": total,
+            "page": p,
+            "page_size": ps,
+        }
+    }
 
 @router.post("", status_code=201)
 def create_logic(ontology_id: str, body: LogicRuleCreate, db: Session = Depends(get_db), current_user: User = Depends(require_editor)):

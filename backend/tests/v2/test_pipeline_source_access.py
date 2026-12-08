@@ -9,6 +9,7 @@ from app.models.v2.connection import Connection
 from app.models.v2.dataset import Dataset, DatasetVersion
 from app.models.v2.pipeline import Pipeline
 from app.models.v2.source_access import SourceAccessGrant
+from app.routers.v2 import curated as curated_router
 from app.routers.v2 import datasets as datasets_router
 from app.routers.v2 import pipelines as pipelines_router
 from app.services.auth_service import create_access_token
@@ -21,9 +22,11 @@ DOMAIN = "00000000-0000-0000-0000-000000000001"
 def _routers_use_test_db(client, db):
     client.app.dependency_overrides[pipelines_router.get_db] = lambda: db
     client.app.dependency_overrides[datasets_router.get_db] = lambda: db
+    client.app.dependency_overrides[curated_router.get_db] = lambda: db
     yield
     client.app.dependency_overrides.pop(pipelines_router.get_db, None)
     client.app.dependency_overrides.pop(datasets_router.get_db, None)
+    client.app.dependency_overrides.pop(curated_router.get_db, None)
 
 
 def _user(db, role="editor"):
@@ -226,3 +229,104 @@ def test_produced_dataset_hidden_after_source_grant_revoked(client, db):
     revoke_source_grant(db, actor=owner, grant_id=grant.id, base_revision=grant.revision)
     db.commit()
     assert client.get(f"/api/v2/datasets/{produced.id}", headers=_h(reader)).status_code == 404
+
+
+def test_delete_pipeline_cascades_curated_datasets_and_clears_curated_api(client, db):
+    from app.models.processing_artifact import ProcessingArtifact
+    from app.models.v2.curated import CuratedDataset, CuratedReview
+    from app.models.v2.pipeline import PipelineRun, PipelineVersion
+
+    admin = _user(db, role="admin")
+    source_ds = _file_dataset(db, admin)
+    pl = _pipeline(db, _file_definition({"dataset_id": source_ds.id}))
+    produced = _produce(db, pl, source_ds)
+    curated = CuratedDataset(id=produced.id, pipeline_id=pl.id, name=produced.name)
+    review = CuratedReview(curated_dataset_id=produced.id, status="pending")
+    run = PipelineRun(pipeline_id=pl.id, status="failed")
+    version = PipelineVersion(pipeline_id=pl.id, version=1, status="published")
+    db.add_all([curated, review, run, version])
+    db.flush()
+    artifact = ProcessingArtifact(
+        dataset_version_id=db.query(DatasetVersion).filter_by(dataset_id=source_ds.id).first().id,
+        pipeline_run_id=run.id,
+        processor_version="v1",
+        config_hash="a" * 64,
+        output_kind="records",
+        status="complete",
+    )
+    db.add(artifact)
+    db.commit()
+    pl_id, produced_id, run_id, version_id, review_id = pl.id, produced.id, run.id, version.id, review.id
+
+    # 删除前 /api/v2/curated 可见该产出数据集
+    before = client.get("/api/v2/curated", headers=_h(admin))
+    assert before.status_code == 200
+    assert produced_id in [item["id"] for item in before.json()]
+
+    r = client.delete(f"/api/v2/pipelines/{pl_id}", headers=_h(admin))
+    assert r.status_code == 200, r.text
+    assert r.json() == {"status": "deleted", "id": pl_id}
+    assert db.get(Pipeline, pl_id) is None
+    assert db.get(PipelineRun, run_id) is None
+    assert db.get(PipelineVersion, version_id) is None
+    assert db.get(Dataset, produced_id) is None
+    assert db.get(CuratedDataset, produced_id) is None
+    assert db.get(CuratedReview, review_id) is None
+
+    db.refresh(artifact)
+    assert artifact.pipeline_run_id is None
+
+    # 删除后 /api/v2/curated 不再返回该管道产出的 curated 数据集
+    after = client.get("/api/v2/curated", headers=_h(admin))
+    assert after.status_code == 200
+    assert produced_id not in [item["id"] for item in after.json()]
+
+
+def test_delete_pipeline_blocked_when_run_referenced_by_semantic_snapshot(client, db):
+    import hashlib
+    from datetime import datetime, timezone
+    from sqlalchemy import text
+    from app.models.ontology import OntologyProject
+    from app.models.semantic_snapshot import SemanticSnapshot, SemanticSnapshotInput
+    from app.models.v2.pipeline import PipelineRun, PipelineRunInput
+
+    admin = _user(db, role="admin")
+    source_ds = _file_dataset(db, admin)
+    src_ver = db.query(DatasetVersion).filter_by(dataset_id=source_ds.id).first()
+    pl = _pipeline(db, _file_definition({"dataset_id": source_ds.id}))
+    run = PipelineRun(
+        pipeline_id=pl.id,
+        status="success",
+        finished_at=datetime.now(timezone.utc),
+        dataset_version_id=src_ver.id,
+    )
+    db.add(run)
+    db.flush()
+    db.add(PipelineRunInput(pipeline_run_id=run.id, dataset_version_id=src_ver.id, input_ordinal=0))
+    proj = OntologyProject(id=str(uuid.uuid4()), name="p-snap", domain="d", created_by=admin.id)
+    db.add(proj)
+    db.flush()
+    manifest = b"{}"
+    release_id = str(uuid.uuid4())
+    db.execute(
+        text(
+            "INSERT INTO ontology_releases "
+            "(id, ontology_id, version_no, version, manifest_bytes, manifest_projection, schema_hash, status, created_by) "
+            "VALUES (:id, :oid, 1, 'v1', :mb, '{}', :sh, 'published', :cb)"
+        ),
+        {"id": release_id, "oid": proj.id, "mb": manifest, "sh": hashlib.sha256(manifest).digest(), "cb": admin.id},
+    )
+    snap = SemanticSnapshot(
+        ontology_release_id=release_id,
+        materialization_hash="c" * 64,
+        created_by=admin.id,
+    )
+    db.add(snap)
+    db.flush()
+    db.add(SemanticSnapshotInput(snapshot_id=snap.id, dataset_version_id=src_ver.id, pipeline_run_id=run.id))
+    db.commit()
+
+    r = client.delete(f"/api/v2/pipelines/{pl.id}", headers=_h(admin))
+    assert r.status_code == 409, r.text
+    assert db.get(Pipeline, pl.id) is not None
+    assert db.get(PipelineRun, run.id) is not None

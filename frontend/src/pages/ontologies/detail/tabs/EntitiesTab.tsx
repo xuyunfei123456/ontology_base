@@ -1,11 +1,11 @@
-
-import { useState, useMemo } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ontologyApi } from '@/api/ontologies'
 import ConfidenceBar from '@/components/ConfidenceBar'
+import TablePagination from '@/components/TablePagination'
 import { Pencil, Trash2, Plus, ArrowUp, ArrowDown, ArrowUpDown, Search } from 'lucide-react'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import type { Entity } from '@/types/ontology'
@@ -23,56 +23,30 @@ export default function EntitiesTab({ ontologyId }: { ontologyId: string }) {
   const [deleteTarget, setDeleteTarget] = useState<Entity | null>(null)
   const [sortKey, setSortKey] = useState<SortKey>('name_cn')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
   const { register, handleSubmit, reset } = useForm<Partial<Entity>>()
 
-  const { data: entities = [], isLoading } = useQuery({
-    queryKey: ['entities', ontologyId],
-    queryFn: () => ontologyApi.listEntities(ontologyId),
+  const { data, isLoading } = useQuery({
+    queryKey: ['entities', ontologyId, { page, pageSize, searchQ, typeFilter, sortKey, sortDir }],
+    queryFn: () =>
+      ontologyApi.listEntitiesPage(ontologyId, {
+        page,
+        page_size: pageSize,
+        search: searchQ.trim() || undefined,
+        type: typeFilter || undefined,
+        sort_by: sortKey,
+        sort_dir: sortDir,
+      }),
+    placeholderData: keepPreviousData,
   })
 
-  const entityList = entities as Entity[]
-
-  const typeOptions = useMemo(() => {
-    const types = new Set(entityList.map(e => e.type).filter(Boolean) as string[])
-    return Array.from(types).sort((a, b) => a.localeCompare(b, 'zh-CN'))
-  }, [entityList])
-
-  const displayedEntities = useMemo(() => {
-    let list = [...entityList]
-    const q = searchQ.trim().toLowerCase()
-    if (q) {
-      list = list.filter(e =>
-        (e.name_cn || '').toLowerCase().includes(q) ||
-        (e.name_en || '').toLowerCase().includes(q) ||
-        (e.type || '').toLowerCase().includes(q)
-      )
-    }
-    if (typeFilter) {
-      list = list.filter(e => e.type === typeFilter)
-    }
-    list.sort((a, b) => {
-      let cmp: number
-      if (sortKey === 'confidence') {
-        cmp = (a.confidence ?? 0) - (b.confidence ?? 0)
-      } else if (sortKey === 'abbr') {
-        const av = a.name_abbr?.trim() || parseEntityDisplay(a).abbr
-        const bv = b.name_abbr?.trim() || parseEntityDisplay(b).abbr
-        cmp = av.localeCompare(bv, 'en', { sensitivity: 'base' })
-      } else if (sortKey === 'name_cn') {
-        cmp = parseEntityDisplay(a).labelCn.localeCompare(parseEntityDisplay(b).labelCn, 'zh-CN', { sensitivity: 'base' })
-      } else if (sortKey === 'canonical_id') {
-        cmp = (a.canonical_id ?? '').localeCompare(b.canonical_id ?? '', 'en', { sensitivity: 'base' })
-      } else {
-        const av = String(a[sortKey] ?? '')
-        const bv = String(b[sortKey] ?? '')
-        cmp = av.localeCompare(bv, 'zh-CN', { sensitivity: 'base' })
-      }
-      return sortDir === 'asc' ? cmp : -cmp
-    })
-    return list
-  }, [entityList, searchQ, typeFilter, sortKey, sortDir])
+  const displayedEntities = data?.items ?? []
+  const total = data?.total ?? 0
+  const typeOptions = data?.types ?? []
 
   const toggleSort = (key: SortKey) => {
+    setPage(1)
     if (sortKey === key) {
       setSortDir(d => (d === 'asc' ? 'desc' : 'asc'))
     } else {
@@ -89,13 +63,24 @@ export default function EntitiesTab({ ontologyId }: { ontologyId: string }) {
   }
 
   const createMut = useMutation({
-    mutationFn: (data: Partial<Entity>) => ontologyApi.createEntity(ontologyId, data),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['entities', ontologyId] }); qc.invalidateQueries({ queryKey: ['stats'] }); setShowCreate(false); reset() },
+    mutationFn: (payload: Partial<Entity>) => ontologyApi.createEntity(ontologyId, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['entities', ontologyId] })
+      qc.invalidateQueries({ queryKey: ['stats'] })
+      setShowCreate(false)
+      reset()
+    },
   })
 
   const deleteMut = useMutation({
     mutationFn: (id: string) => ontologyApi.deleteEntity(ontologyId, id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['entities', ontologyId] }); qc.invalidateQueries({ queryKey: ['stats'] }) },
+    onSuccess: () => {
+      if (displayedEntities.length === 1 && page > 1) {
+        setPage(p => Math.max(1, p - 1))
+      }
+      qc.invalidateQueries({ queryKey: ['entities', ontologyId] })
+      qc.invalidateQueries({ queryKey: ['stats'] })
+    },
   })
 
   const sortableColumns: { key: SortKey; label: string }[] = [
@@ -116,7 +101,7 @@ export default function EntitiesTab({ ontologyId }: { ontologyId: string }) {
             <span>{t('entities.filter_type')}</span>
             <select
               value={typeFilter}
-              onChange={e => setTypeFilter(e.target.value)}
+              onChange={e => { setTypeFilter(e.target.value); setPage(1) }}
               className="border rounded-lg px-2 py-1.5 text-sm min-w-[140px]"
             >
               <option value="">{t('entities.filter_all_types')}</option>
@@ -125,28 +110,35 @@ export default function EntitiesTab({ ontologyId }: { ontologyId: string }) {
               ))}
             </select>
           </label>
-          {entityList.length > 0 && (
+          {total > 0 && (
             <span className="text-xs text-gray-400">
-              {t('entities.filtered_count', { count: displayedEntities.length, total: entityList.length })}
+              {t('entities.filtered_count', { count: displayedEntities.length, total })}
             </span>
           )}
         </div>
         <div className="flex items-center gap-2">
           <div className="relative">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            <input value={searchQ} onChange={e => setSearchQ(e.target.value)}
+            <input
+              value={searchQ}
+              onChange={e => { setSearchQ(e.target.value); setPage(1) }}
               placeholder={t('entities.ph_search')}
-              className="w-56 border rounded-lg pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+              className="w-56 border rounded-lg pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+            />
           </div>
-          <button onClick={() => { setShowCreate(true); reset() }}
-            className="flex items-center gap-2 px-3 py-2 bg-black text-white rounded-lg text-sm">
+          <button
+            onClick={() => { setShowCreate(true); reset() }}
+            className="flex items-center gap-2 px-3 py-2 bg-black text-white rounded-lg text-sm"
+          >
             <Plus size={14} /> {t('entities.add')}
           </button>
         </div>
       </div>
 
       <div className="bg-white border rounded-lg overflow-hidden">
-        {isLoading ? <p className="py-8 text-center text-gray-400">{t('common.loading')}</p> : (
+        {isLoading ? (
+          <p className="py-8 text-center text-gray-400">{t('common.loading')}</p>
+        ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm min-w-max">
               <thead className="bg-gray-50 border-b">
@@ -172,23 +164,27 @@ export default function EntitiesTab({ ontologyId }: { ontologyId: string }) {
                   const displayAbbr = e.name_abbr?.trim() || abbr
                   const desc = e.description || ''
                   return (
-                  <tr key={e.id} className="group border-b hover:bg-gray-50 cursor-pointer"
-                    onClick={() => navigate(`/ontologies/${ontologyId}/entities/${e.id}`)}>
-                    <td className="px-4 py-3 font-medium">{labelCn}</td>
-                    <td className="px-4 py-3 text-gray-500 font-mono text-xs">{displayAbbr || '—'}</td>
-                    <td className="px-4 py-3 text-gray-500">{e.name_en || '—'}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-green-700">{e.canonical_id || '—'}</td>
-                    <td className="px-4 py-3 text-gray-500">{e.type || '—'}</td>
-                    <td className="px-4 py-3 text-gray-500 max-w-xs truncate" title={desc}>{desc || '—'}</td>
-                    <td className="px-4 py-3 w-32"><ConfidenceBar value={e.confidence} /></td>
-                    <td className="px-4 py-3 sticky right-0 bg-white group-hover:bg-gray-50 z-10 border-l border-gray-200" onClick={ev => ev.stopPropagation()}>
-                      <div className="flex items-center gap-3">
-                        <button onClick={() => navigate(`/ontologies/${ontologyId}/entities/${e.id}`)} title={t('common.edit')} className="p-1.5 rounded text-blue-500 hover:bg-blue-50"><Pencil size={14} /></button>
-                        <button onClick={() => setDeleteTarget(e)} title={t('common.delete')} className="p-1.5 rounded text-red-500 hover:bg-red-50"><Trash2 size={14} /></button>
-                      </div>
-                    </td>
-                  </tr>
-                )})}
+                    <tr
+                      key={e.id}
+                      className="group border-b hover:bg-gray-50 cursor-pointer"
+                      onClick={() => navigate(`/ontologies/${ontologyId}/entities/${e.id}`)}
+                    >
+                      <td className="px-4 py-3 font-medium">{labelCn}</td>
+                      <td className="px-4 py-3 text-gray-500 font-mono text-xs">{displayAbbr || '—'}</td>
+                      <td className="px-4 py-3 text-gray-500">{e.name_en || '—'}</td>
+                      <td className="px-4 py-3 font-mono text-xs text-green-700">{e.canonical_id || '—'}</td>
+                      <td className="px-4 py-3 text-gray-500">{e.type || '—'}</td>
+                      <td className="px-4 py-3 text-gray-500 max-w-xs truncate" title={desc}>{desc || '—'}</td>
+                      <td className="px-4 py-3 w-32"><ConfidenceBar value={e.confidence} /></td>
+                      <td className="px-4 py-3 sticky right-0 bg-white group-hover:bg-gray-50 z-10 border-l border-gray-200" onClick={ev => ev.stopPropagation()}>
+                        <div className="flex items-center gap-3">
+                          <button onClick={() => navigate(`/ontologies/${ontologyId}/entities/${e.id}`)} title={t('common.edit')} className="p-1.5 rounded text-blue-500 hover:bg-blue-50"><Pencil size={14} /></button>
+                          <button onClick={() => setDeleteTarget(e)} title={t('common.delete')} className="p-1.5 rounded text-red-500 hover:bg-red-50"><Trash2 size={14} /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -196,8 +192,14 @@ export default function EntitiesTab({ ontologyId }: { ontologyId: string }) {
         {!isLoading && displayedEntities.length === 0 && (
           <p className="text-center text-gray-400 py-8">{searchQ || typeFilter ? t('entities.no_match') : t('entities.empty')}</p>
         )}
-        {!isLoading && entityList.length > 0 && displayedEntities.length === 0 && (
-          <p className="text-center text-gray-400 py-8">{t('entities.no_match')}</p>
+        {!isLoading && total > 0 && (
+          <TablePagination
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            onPageChange={setPage}
+            onPageSizeChange={size => { setPageSize(size); setPage(1) }}
+          />
         )}
       </div>
 
@@ -205,7 +207,7 @@ export default function EntitiesTab({ ontologyId }: { ontologyId: string }) {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg shadow-lg p-6 w-96">
             <h3 className="font-semibold mb-4">{t('entities.add')}</h3>
-            <form onSubmit={handleSubmit(data => createMut.mutate(data))} className="space-y-3">
+            <form onSubmit={handleSubmit(payload => createMut.mutate(payload))} className="space-y-3">
               <input {...register('name_cn', { required: true })} placeholder={t('entities.ph_name_cn')} className="w-full border rounded-lg px-3 py-2 text-sm" />
               <input {...register('name_abbr')} placeholder={t('entities.ph_abbr')} className="w-full border rounded-lg px-3 py-2 text-sm" />
               <input {...register('name_en')} placeholder={t('entities.ph_name_en')} className="w-full border rounded-lg px-3 py-2 text-sm" />

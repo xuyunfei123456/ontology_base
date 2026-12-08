@@ -81,3 +81,53 @@ celery_app.conf.beat_schedule = {
         "schedule": 15.0,
     },
 }
+
+
+def has_worker_for_queue(queue_name: str, timeout: float = 0.5) -> bool:
+    """Return True iff at least one live Celery worker is consuming `queue_name`."""
+    try:
+        queues_by_worker = celery_app.control.inspect(timeout=timeout).active_queues() or {}
+        for queues in queues_by_worker.values():
+            if any(isinstance(q, dict) and q.get("name") == queue_name for q in (queues or [])):
+                return True
+        return False
+    except Exception:
+        return False
+
+
+def dispatch_or_run_in_thread(celery_task, *args, queue_name: str | None = None, logger=None) -> str:
+    """Enqueue to Celery only when an active worker consumes the target queue; otherwise run in a daemon thread.
+
+    Prevents tasks from staying permanently `queued` in Redis when the broker is up
+    but no Celery worker is running for that queue. Returns `"celery"` or `"thread"`.
+    """
+    import threading
+    from app.tasks.topology import TASK_ROUTES
+
+    task_name = getattr(celery_task, "name", str(celery_task))
+    target_queue = queue_name or (TASK_ROUTES.get(task_name) or {}).get("queue")
+    if target_queue and has_worker_for_queue(target_queue):
+        try:
+            celery_task.delay(*args)
+            return "celery"
+        except Exception:
+            if logger is not None:
+                logger.warning(
+                    "Celery enqueue failed for %s (queue=%s); falling back to local thread",
+                    task_name, target_queue, exc_info=True,
+                )
+    elif logger is not None:
+        logger.warning(
+            "No active Celery worker consuming queue %r for %s; falling back to local thread",
+            target_queue, task_name,
+        )
+
+    def _run_local():
+        try:
+            celery_task(*args)
+        except Exception:
+            if logger is not None:
+                logger.exception("Local background execution failed for %s", task_name)
+
+    threading.Thread(target=_run_local, daemon=True).start()
+    return "thread"

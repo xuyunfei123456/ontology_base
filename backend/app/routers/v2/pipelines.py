@@ -5,16 +5,22 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from typing import Optional
 import copy
+import logging
 from datetime import datetime, timezone
 from types import SimpleNamespace
 from app.database import SessionLocal
 from app.deps import get_current_user, require_admin, require_editor
+from app.models.processing_artifact import ProcessingArtifact
+from app.models.semantic_snapshot import SemanticSnapshotInput
 from app.models.user import User
+from app.models.v2.curated import CuratedDataset, CuratedReview
+from app.models.v2.dataset import Dataset, DatasetVersion, MediaItem
+from app.models.v2.mapping import OntologyLinkMapping, OntologyMapping
 from app.models.v2.pipeline import Pipeline, PipelineRun, PipelineVersion
 from app.routers.v2.source_access import source_http_error
 from app.services.source_access import SourceAccessDenied, pipeline_readable, require_pipeline
-# 确保 Dataset 模型先导入以解析 FK
-import app.models.v2.dataset  # noqa: F401
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
 
@@ -294,11 +300,124 @@ def update_pipeline(pipeline_id: str, body: PipelineUpdate, db: Session = Depend
 
 @router.delete("/{pipeline_id}", dependencies=[Depends(require_admin)])
 def delete_pipeline(pipeline_id: str, db: Session = Depends(get_db), pl: Pipeline = Depends(_readable)):
-    # 级联删除 runs + versions
-    db.query(PipelineRun).filter(PipelineRun.pipeline_id == pipeline_id).delete()
-    db.query(PipelineVersion).filter(PipelineVersion.pipeline_id == pipeline_id).delete()
+    run_ids = [
+        run_id
+        for (run_id,) in db.query(PipelineRun.id).filter(PipelineRun.pipeline_id == pipeline_id).all()
+    ]
+    curated_ids: set[str] = {
+        ds_id
+        for (ds_id,) in db.query(Dataset.id).filter(
+            Dataset.produced_by_pipeline_id == pipeline_id,
+            Dataset.kind == "curated",
+        ).all()
+    }
+    curated_ids.update(
+        cd_id
+        for (cd_id,) in db.query(CuratedDataset.id).filter(CuratedDataset.pipeline_id == pipeline_id).all()
+    )
+    if pl.target_curated_ids:
+        target_ids = [cid for cid in pl.target_curated_ids if isinstance(cid, str) and cid]
+        if target_ids:
+            curated_ids.update(
+                ds_id
+                for (ds_id,) in db.query(Dataset.id).filter(
+                    Dataset.id.in_(target_ids),
+                    Dataset.kind == "curated",
+                ).all()
+            )
+
+    ver_ids: list[str] = []
+    if curated_ids:
+        ver_ids = [
+            v_id
+            for (v_id,) in db.query(DatasetVersion.id).filter(
+                DatasetVersion.dataset_id.in_(curated_ids)
+            ).all()
+        ]
+
+    # 不可变语义快照引用保护（运行记录或产出数据版本任一被引用均阻止删除）
+    if run_ids:
+        run_referenced = (
+            db.query(SemanticSnapshotInput.id)
+            .filter(SemanticSnapshotInput.pipeline_run_id.in_(run_ids))
+            .first()
+        )
+        if run_referenced is not None:
+            raise HTTPException(
+                status_code=409,
+                detail="该数据管道的运行记录已被语义快照引用，无法删除。",
+            )
+    if ver_ids:
+        ver_referenced = (
+            db.query(SemanticSnapshotInput.id)
+            .filter(SemanticSnapshotInput.dataset_version_id.in_(ver_ids))
+            .first()
+        )
+        if ver_referenced is not None:
+            raise HTTPException(
+                status_code=409,
+                detail="该数据管道产出的数据版本已被语义快照引用，无法删除。",
+            )
+
+    if run_ids:
+        db.query(ProcessingArtifact).filter(
+            ProcessingArtifact.pipeline_run_id.in_(run_ids)
+        ).update({ProcessingArtifact.pipeline_run_id: None}, synchronize_session=False)
+
+    # 先级联删除本管道的 runs + versions（解除 PipelineRun.dataset_version_id 对 curated 版本的引用）
+    db.query(PipelineRun).filter(PipelineRun.pipeline_id == pipeline_id).delete(synchronize_session=False)
+    db.query(PipelineVersion).filter(PipelineVersion.pipeline_id == pipeline_id).delete(synchronize_session=False)
+
+    # 级联清理本管道产出的 curated 数据集及其版本、媒体项、审核记录与映射引用
+    media_uris: list[str] = []
+    if curated_ids:
+        if ver_ids:
+            db.query(PipelineRun).filter(PipelineRun.dataset_version_id.in_(ver_ids)).update(
+                {PipelineRun.dataset_version_id: None}, synchronize_session=False
+            )
+            media_items = db.query(MediaItem).filter(MediaItem.dataset_version_id.in_(ver_ids)).all()
+            for m in media_items:
+                media_uris.append(m.storage_uri)
+                if m.ocr_result_uri:
+                    media_uris.append(m.ocr_result_uri)
+            db.query(MediaItem).filter(MediaItem.dataset_version_id.in_(ver_ids)).delete(synchronize_session=False)
+            db.query(ProcessingArtifact).filter(
+                ProcessingArtifact.dataset_version_id.in_(ver_ids)
+            ).delete(synchronize_session=False)
+        db.query(Pipeline).filter(Pipeline.source_dataset_id.in_(curated_ids)).update(
+            {Pipeline.source_dataset_id: None}, synchronize_session=False
+        )
+        db.query(OntologyMapping).filter(OntologyMapping.curated_dataset_id.in_(curated_ids)).delete(
+            synchronize_session=False
+        )
+        db.query(OntologyLinkMapping).filter(
+            (OntologyLinkMapping.src_dataset_id.in_(curated_ids))
+            | (OntologyLinkMapping.tgt_dataset_id.in_(curated_ids))
+        ).delete(synchronize_session=False)
+        db.query(DatasetVersion).filter(DatasetVersion.dataset_id.in_(curated_ids)).delete(synchronize_session=False)
+        db.query(CuratedReview).filter(CuratedReview.curated_dataset_id.in_(curated_ids)).delete(
+            synchronize_session=False
+        )
+        db.query(CuratedDataset).filter(CuratedDataset.id.in_(curated_ids)).delete(synchronize_session=False)
+        db.query(Dataset).filter(Dataset.id.in_(curated_ids)).delete(synchronize_session=False)
+
+    # 若存在非 curated 类型的产出数据集，仅解除外键引用并保留 produced_from 血缘
+    db.query(Dataset).filter(Dataset.produced_by_pipeline_id == pipeline_id).update(
+        {Dataset.produced_by_pipeline_id: None}, synchronize_session=False
+    )
+
     db.delete(pl)
     db.commit()
+
+    if media_uris:
+        from app.services.storage_service import get_storage_service
+        storage = get_storage_service()
+        for uri in media_uris:
+            try:
+                storage.delete_object(uri)
+            except Exception:
+                logger.warning("MinIO cleanup failed for object %s (pipeline %s)", uri, pipeline_id, exc_info=True)
+
     return {"status": "deleted", "id": pipeline_id}
 
 

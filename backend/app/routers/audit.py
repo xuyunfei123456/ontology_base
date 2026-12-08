@@ -1,3 +1,5 @@
+import logging
+import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.deps import get_db, get_current_user, require_editor
@@ -7,8 +9,8 @@ from app.schemas.audit import AuditRequest, AuditTaskOut
 from app.services.publication.extraction_model_port import default_extraction_model_port
 from app.models.user import User
 from app.services.ontology_access import GrantDenied, require_project_grant
-import uuid
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -37,20 +39,9 @@ def start_audit(ontology_id: str, body: AuditRequest, db: Session = Depends(get_
     db.commit()
     db.refresh(task)
 
-    try:
-        from app.tasks.audit import run_audit
-        run_audit.delay(task.id)
-    except Exception:
-        import threading
-
-        def run_sync():
-            from app.tasks.audit import run_audit
-            try:
-                run_audit(task.id)
-            except Exception:
-                pass
-
-        threading.Thread(target=run_sync, daemon=True).start()
+    from app.tasks.audit import run_audit
+    from app.tasks.celery_app import dispatch_or_run_in_thread
+    dispatch_or_run_in_thread(run_audit, task.id, logger=logger)
 
     return {"data": {"task_id": task.id}, "message": "Audit queued"}
 

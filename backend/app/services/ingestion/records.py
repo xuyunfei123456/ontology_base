@@ -139,24 +139,93 @@ def iter_jsonl_file(path, types: dict, *, batch_size: int = 1000) -> Iterator[li
 
 
 def _detect_format(version, head: bytes) -> str:
-    if version.format in ("jsonl", "json", "csv", "xlsx"):
+    if version.format in ("jsonl", "json", "csv", "xlsx", "xls"):
         return version.format
     stripped = head.decode("utf-8", errors="replace").lstrip("\ufeff").lstrip()
     if stripped.startswith("[") or stripped.startswith("{"):
         return "json"
     if head[:2] == b"PK":
         return "xlsx"
+    if head[:4] == b"\xd0\xcf\x11\xe0":
+        return "xls"
     return "csv"
 
 
+def _is_non_empty_row(row: Iterable) -> bool:
+    return any(val is not None and str(val).strip() != "" for val in row)
+
+
+def inspect_excel_sheets(content: bytes, ext: str) -> list[dict]:
+    """检查 Excel 文件的所有工作表，返回非空工作表的元数据列表。
+    每个元素包含 sheet_name, columns, rowcount。
+    如果所有工作表都为空，返回第一个工作表（rowcount=0）。"""
+    ext = ext.lower().lstrip(".")
+    sheets: list[dict] = []
+    first_empty: dict | None = None
+
+    if ext == "xlsx":
+        import openpyxl
+
+        wb = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+        try:
+            for name in wb.sheetnames:
+                ws = wb[name]
+                headers: list[str] = []
+                rowcount = 0
+                has_header = False
+                for ri, row in enumerate(ws.iter_rows(values_only=True)):
+                    if ri == 0:
+                        if _is_non_empty_row(row):
+                            headers = [str(c) if c is not None else f"col_{i}" for i, c in enumerate(row)]
+                            has_header = True
+                        continue
+                    if has_header and _is_non_empty_row(row):
+                        rowcount += 1
+                info = {"sheet_name": name, "columns": headers, "rowcount": rowcount}
+                if has_header:
+                    sheets.append(info)
+                elif first_empty is None:
+                    first_empty = info
+        finally:
+            wb.close()
+    elif ext == "xls":
+        import xlrd
+
+        wb = xlrd.open_workbook(file_contents=content)
+        for sheet in wb.sheets():
+            if sheet.nrows == 0:
+                if first_empty is None:
+                    first_empty = {"sheet_name": sheet.name, "columns": [], "rowcount": 0}
+                continue
+            raw_header = [sheet.cell_value(0, c) for c in range(sheet.ncols)]
+            if not _is_non_empty_row(raw_header):
+                if first_empty is None:
+                    first_empty = {"sheet_name": sheet.name, "columns": [], "rowcount": 0}
+                continue
+            headers = [str(c) if c not in (None, "") else f"col_{i}" for i, c in enumerate(raw_header)]
+            rowcount = sum(
+                1
+                for r in range(1, sheet.nrows)
+                if _is_non_empty_row(sheet.cell_value(r, c) for c in range(sheet.ncols))
+            )
+            sheets.append({"sheet_name": sheet.name, "columns": headers, "rowcount": rowcount})
+
+    if not sheets and first_empty is not None:
+        return [first_empty]
+    return sheets
+
+
 def _iter_rows(version, path: Path) -> tuple[list[str], Iterator[tuple[dict, dict]]]:
-    """返回 (已知列, (row, provenance) 迭代器)；CSV / JSONL / XLSX 逐行读取本地文件"""
+    """返回 (已知列, (row, provenance) 迭代器)；CSV / JSONL / XLSX / XLS 逐行读取本地文件"""
     with open(path, "rb") as f:
         head = f.read(4096)
     fmt = _detect_format(version, head)
     schema = version.schema_json or {}
     columns = list(schema.get("columns") or [])
+    sheet_name = schema.get("sheet_name")
     origin = {"dataset_version_id": version.id}
+    if sheet_name:
+        origin["sheet_name"] = sheet_name
 
     if fmt == "jsonl":
         types = schema.get("types") or {}
@@ -173,7 +242,9 @@ def _iter_rows(version, path: Path) -> tuple[list[str], Iterator[tuple[dict, dic
             return columns, ((row, {**origin, "json_pointer": f"/{i}"}) for i, row in enumerate(data))
         return columns, iter([])
     if fmt == "xlsx":
-        return columns, _iter_xlsx(path, origin)
+        return columns, _iter_xlsx(path, origin, sheet_name=sheet_name)
+    if fmt == "xls":
+        return columns, _iter_xls(path, origin, sheet_name=sheet_name)
     return _iter_csv(path, columns, origin)
 
 
@@ -190,25 +261,58 @@ def _iter_csv(path: Path, columns: list[str], origin: dict) -> tuple[list[str], 
     return fieldnames, rows()
 
 
-def _iter_xlsx(path: Path, origin: dict) -> Iterator[tuple[dict, dict]]:
+def _iter_xlsx(path: Path, origin: dict, *, sheet_name: str | None = None) -> Iterator[tuple[dict, dict]]:
     import openpyxl
 
     with open(path, "rb") as f:  # openpyxl 按扩展名拒绝 .bin 路径，传文件对象
         wb = openpyxl.load_workbook(f, read_only=True, data_only=True)
-        yield from _xlsx_rows(wb, origin)
+        yield from _xlsx_rows(wb, origin, sheet_name=sheet_name)
 
 
-def _xlsx_rows(wb, origin: dict) -> Iterator[tuple[dict, dict]]:
+def _xlsx_rows(wb, origin: dict, *, sheet_name: str | None = None) -> Iterator[tuple[dict, dict]]:
     try:
+        if sheet_name is not None:
+            if sheet_name not in wb.sheetnames:
+                raise ValueError(f"Sheet '{sheet_name}' not found in workbook")
+            ws = wb[sheet_name]
+        else:
+            ws = wb.active
         headers: list[str] = []
-        for ri, row in enumerate(wb.active.iter_rows(values_only=True)):
+        for ri, row in enumerate(ws.iter_rows(values_only=True)):
             if ri == 0:
                 headers = [str(c) if c is not None else f"col_{i}" for i, c in enumerate(row)]
+                continue
+            if not _is_non_empty_row(row):
                 continue
             values = {headers[i]: (val if val is not None else "") for i, val in enumerate(row) if i < len(headers)}
             yield values, {**origin, "row_number": ri}
     finally:
         wb.close()
+
+
+def _iter_xls(path: Path, origin: dict, *, sheet_name: str | None = None) -> Iterator[tuple[dict, dict]]:
+    import xlrd
+
+    wb = xlrd.open_workbook(str(path))
+    if sheet_name is not None:
+        if sheet_name not in wb.sheet_names():
+            raise ValueError(f"Sheet '{sheet_name}' not found in workbook")
+        ws = wb.sheet_by_name(sheet_name)
+    else:
+        if wb.nsheets == 0:
+            return
+        ws = wb.sheet_by_index(0)
+
+    if ws.nrows == 0:
+        return
+    raw_header = [ws.cell_value(0, c) for c in range(ws.ncols)]
+    headers = [str(c) if c not in (None, "") else f"col_{i}" for i, c in enumerate(raw_header)]
+    for ri in range(1, ws.nrows):
+        row = [ws.cell_value(ri, c) for c in range(ws.ncols)]
+        if not _is_non_empty_row(row):
+            continue
+        values = {headers[i]: (val if val is not None else "") for i, val in enumerate(row) if i < len(headers)}
+        yield values, {**origin, "row_number": ri}
 
 
 def iter_dataset_records(version, storage, *, batch_size: int = 1000, workdir=None) -> Iterator[RecordBatch]:

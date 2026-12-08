@@ -92,9 +92,13 @@ def connection_capabilities(db: Session, actor, connection: Connection) -> set[s
     return _grant_caps(grants) & _ceiling(actor)
 
 
+def _is_produced_dataset(dataset: Dataset) -> bool:
+    return bool(dataset.produced_by_pipeline_id) or dataset.produced_from is not None
+
+
 def dataset_capabilities(db: Session, actor, dataset: Dataset, _visiting: frozenset = frozenset()) -> set[str]:
-    if dataset.produced_by_pipeline_id:
-        # 产出数据集按产出时实际读取的输入判定；Pipeline 之后怎么改都不影响已产出的数据
+    if _is_produced_dataset(dataset):
+        # 产出数据集按产出时实际读取的输入判定；Pipeline 之后怎么改或被删除都不影响已产出的数据
         if not dataset.produced_from or dataset.id in _visiting:  # 输入未知或成环一律拒绝
             return set()
         for input_id in dataset.produced_from:
@@ -237,7 +241,7 @@ def _target(db: Session, connection_id, dataset_id):
     target = db.get(Connection, connection_id) if connection_id else db.get(Dataset, dataset_id)
     if target is None:
         raise SourceAccessDenied()
-    if isinstance(target, Dataset) and (target.produced_by_pipeline_id or target.access_mode == "inherit"):
+    if isinstance(target, Dataset) and (_is_produced_dataset(target) or target.access_mode == "inherit"):
         raise SourceGrantInvalid("dataset grants apply only to restricted source datasets")
     return target
 
@@ -431,7 +435,7 @@ def set_dataset_access_mode(db: Session, *, actor, dataset_id: str, access_mode:
     _require_manager(db, actor, dataset)
     if access_mode not in ("inherit", "restricted"):
         raise SourceGrantInvalid("access_mode must be inherit or restricted")
-    if dataset.produced_by_pipeline_id or (access_mode == "inherit" and not dataset.source_connection_id):
+    if _is_produced_dataset(dataset) or (access_mode == "inherit" and not dataset.source_connection_id):
         raise SourceGrantInvalid("only datasets under a connection can inherit its access")
     if access_mode == "restricted" and dataset.access_mode == "inherit":
         # 收紧前先把操作者自己的 manage 落到数据集上，否则切换后无人可管理

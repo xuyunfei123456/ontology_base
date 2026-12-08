@@ -59,7 +59,15 @@ def run_audit(self, task_id: str):
 
         id_to_name = {e.id: e.name_cn for e in entities_raw}
 
-        entities = [{"id": e.id, "name_cn": e.name_cn, "type": e.type or "Unknown"} for e in entities_raw[:300]]
+        entities = [
+            {
+                "id": e.id,
+                "name_cn": e.name_cn,
+                "name_en": e.name_en,
+                "type": e.type or "Unknown",
+            }
+            for e in entities_raw[:300]
+        ]
         relations = [
             {
                 "id": r.id,

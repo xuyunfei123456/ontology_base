@@ -168,4 +168,35 @@ describe('ConnectorInspector test-connection button', () => {
     expect(screen.queryByText(/Authorization|Bearer secret|example\.invalid/i)).toBeNull()
     expect(screen.queryByRole('textbox')).toBeNull()
   })
+
+  it('expands multi-sheet Excel uploads into one file entry per sheet dataset', async () => {
+    vi.mocked(apiClientV2.post).mockResolvedValueOnce({
+      id: 'ds-1',
+      name: 'supplier_database - 供应商主数据',
+      kind: 'structured',
+      datasets: [
+        { id: 'ds-1', name: 'supplier_database - 供应商主数据', kind: 'structured', sheet_name: '供应商主数据' },
+        { id: 'ds-2', name: 'supplier_database - 库存台账', kind: 'structured', sheet_name: '库存台账' },
+        { id: 'ds-3', name: 'supplier_database - 采购订单', kind: 'structured', sheet_name: '采购订单' },
+      ],
+    })
+    const onChange = vi.fn()
+    const { container } = render(<ConnectorInspector config={{ source_type: 'file', files: [] }} onChange={onChange} />)
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    const file = new File(['dummy'], 'supplier_database.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [file] } })
+    })
+
+    await waitFor(() => {
+      expect(onChange).toHaveBeenCalledWith('files', [
+        { name: 'supplier_database - 供应商主数据', size: file.size, dataset_id: 'ds-1', kind: 'structured', sheet_name: '供应商主数据' },
+        { name: 'supplier_database - 库存台账', size: file.size, dataset_id: 'ds-2', kind: 'structured', sheet_name: '库存台账' },
+        { name: 'supplier_database - 采购订单', size: file.size, dataset_id: 'ds-3', kind: 'structured', sheet_name: '采购订单' },
+      ])
+    })
+  })
 })

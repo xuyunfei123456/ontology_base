@@ -31,6 +31,21 @@ interface UploadedFileMeta {
   size: number
   dataset_id?: string
   kind?: string
+  sheet_name?: string
+}
+
+interface UploadedDatasetItem {
+  id: string
+  name: string
+  kind?: string
+  sheet_name?: string
+}
+
+interface UploadDatasetResponse {
+  id?: string
+  name?: string
+  kind?: string
+  datasets?: UploadedDatasetItem[]
 }
 
 const NO_FILES: UploadedFileMeta[] = []
@@ -109,10 +124,22 @@ export default function ConnectorInspector({ config, onChange, readOnly = false 
       for (const file of accepted) {
         const fd = new FormData()
         fd.append('file', file)
-        const res = await apiClientV2.post<{ id?: string; kind?: string }>('/datasets/upload', fd, {
+        const res = await apiClientV2.post<UploadDatasetResponse>('/datasets/upload', fd, {
           headers: { 'Content-Type': 'multipart/form-data' },
         })
-        uploaded.push({ name: file.name, size: file.size, dataset_id: res.id, kind: res.kind })
+        if (Array.isArray(res.datasets) && res.datasets.length > 1) {
+          for (const ds of res.datasets) {
+            uploaded.push({
+              name: ds.name || (ds.sheet_name ? `${file.name} [${ds.sheet_name}]` : file.name),
+              size: file.size,
+              dataset_id: ds.id,
+              kind: ds.kind ?? res.kind,
+              sheet_name: ds.sheet_name,
+            })
+          }
+        } else {
+          uploaded.push({ name: file.name, size: file.size, dataset_id: res.id, kind: res.kind })
+        }
       }
       onChange('files', [...storedFiles, ...uploaded])
     } catch (e: unknown) {

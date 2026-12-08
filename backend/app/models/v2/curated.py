@@ -8,7 +8,7 @@ class CuratedDataset(Base):
     __tablename__ = "v2_curated_datasets"
 
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    pipeline_id: Mapped[str | None] = mapped_column(String, ForeignKey("v2_pipelines.id"), nullable=True)
+    pipeline_id: Mapped[str | None] = mapped_column(String, ForeignKey("v2_pipelines.id", ondelete="SET NULL"), nullable=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     schema_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     latest_version_id: Mapped[str | None] = mapped_column(String, nullable=True)

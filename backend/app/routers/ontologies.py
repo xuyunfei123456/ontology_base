@@ -7,10 +7,12 @@ from sqlalchemy.exc import IntegrityError
 from typing import Optional
 from app.deps import get_db, get_current_user, require_admin, require_editor
 from app.models.ontology import OntologyProject
+from app.models.ontology_data_grant import OntologyDataGrant
 from app.models.entity import Entity
 from app.models.relation import Relation
 from app.models.user import User
 from app.schemas.ontology import OntologyCreate, OntologyOut, OntologyListItem, OntologyUpdate
+from app.services.agent.policy import role_data_capability_ceiling
 from app.services.ontology_access import (
     GrantDenied,
     creator_grant,
@@ -63,6 +65,17 @@ def create_ontology(body: OntologyCreate, db: Session = Depends(get_db), current
     db.add(project); db.flush()
     # atomically insert the exact creator grant (P1A-ACCESS contract)
     creator_grant(db, project.id, current_user)
+    creator_data_caps = sorted(role_data_capability_ceiling(current_user.role))
+    if creator_data_caps:
+        db.add(OntologyDataGrant(
+            ontology_id=project.id,
+            user_id=current_user.id,
+            capabilities=creator_data_caps,
+            revision=1,
+            status="active",
+            created_by=current_user.id,
+        ))
+        db.commit()
     db.refresh(project)
     return {"data": OntologyOut.model_validate(project).model_dump()}
 

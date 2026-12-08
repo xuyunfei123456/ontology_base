@@ -26,6 +26,8 @@ export const agentSessionsApi = {
     apiClient.get<{ items: AgentSession[]; next_cursor: string | null; has_more: boolean }>(`/agents/${agentId}/sessions`),
   create: (agentId: string, title?: string) =>
     apiClient.post<AgentSession>(`/agents/${agentId}/sessions`, { title }),
+  close: (sessionId: string) =>
+    apiClient.delete<void>(`/agent-sessions/${sessionId}`),
   messages: (sessionId: string) =>
     apiClient.get<{ items: AgentMessage[]; next_cursor: string | null; has_more: boolean }>(`/agent-sessions/${sessionId}/messages`),
 }

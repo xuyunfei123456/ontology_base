@@ -12,14 +12,15 @@ logger = logging.getLogger(__name__)
 
 class MappingService:
 
-    # LLM FK 兜底每次构建的调用上限：兜底只在字面匹配一无所获时触发，
-    # 但 N 个实体两两组合是 O(N²) 的，防止大本体把这条兜底变成一次构建
-    # 里几百次 LLM 调用。
+    # LLM FK 兜底每次构建的调用上限：兜底只在字面匹配一无所获且存在值重叠时触发，
+    # 防止大本体把这条兜底变成一次构建里几百次 LLM 调用。
     MAX_LLM_FK_DETECTION_CALLS = 40
+    MAX_LLM_SEMANTIC_RELATION_CALLS = 20
 
     def __init__(self, db: Session):
         self._db = db
         self._llm_fk_detection_calls = 0
+        self._llm_semantic_relation_calls = 0
 
     # ── CRUD ─────────────────────────────────────────────────────────
 
@@ -86,7 +87,7 @@ class MappingService:
     def build_all(self, ontology_id: str) -> dict:
         from app.services.v2.dataset_service import DatasetService
         from app.models.entity import Entity
-        mappings = self.get_mappings(ontology_id)
+        mappings = [m for m in self.get_mappings(ontology_id) if m.curated_dataset_id]
         if not mappings:
             return {"error": "no mappings configured", "ontology_id": ontology_id}
 
@@ -519,18 +520,61 @@ class MappingService:
         other_profiles = {m.entity_class: _profile(m) for m in m_list}
         results: list[dict] = []
 
+        # 按 entity_class 去重，避免重复调用 LLM；并在主线程预先解析模型配置（Session 非线程安全）
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        from app.services.model_config_selector import llm_call_kwargs, select_llm_model_config
+
+        call_kwargs = llm_call_kwargs(select_llm_model_config(
+            self._db, purpose_tags=("关系推断", "语义关联", "Ontology映射"), allow_vlm=False,
+        ))
+        if not call_kwargs:
+            return []
+
+        dedup_isolated: list[OntologyMapping] = []
+        seen_classes: set[str] = set()
         for src_m in isolated:
-            if self._llm_fk_detection_calls >= self.MAX_LLM_FK_DETECTION_CALLS:
+            if src_m.entity_class in seen_classes:
+                continue
+            if self._llm_semantic_relation_calls >= self.MAX_LLM_SEMANTIC_RELATION_CALLS:
                 break
-            self._llm_fk_detection_calls += 1
+            seen_classes.add(src_m.entity_class)
+            self._llm_semantic_relation_calls += 1
+            dedup_isolated.append(src_m)
+
+        tasks: list[tuple[OntologyMapping, dict, list[dict]]] = []
+        for src_m in dedup_isolated:
             src_profile = _profile(src_m)
             candidates = [p for cls, p in other_profiles.items() if cls != src_m.entity_class]
-            if not candidates:
-                continue
+            if candidates:
+                tasks.append((src_m, src_profile, candidates))
+
+        proposals_by_class: dict[str, list[dict]] = {}
+        if len(tasks) == 1:
+            src_m, src_profile, candidates = tasks[0]
             try:
-                proposals = self._llm_suggest_semantic_relations(domain, src_profile, candidates)
+                proposals_by_class[src_m.entity_class] = self._llm_suggest_semantic_relations(
+                    domain, src_profile, candidates, call_kwargs=call_kwargs,
+                )
             except Exception:
-                continue
+                proposals_by_class[src_m.entity_class] = []
+        elif len(tasks) > 1:
+            with ThreadPoolExecutor(max_workers=min(4, len(tasks))) as pool:
+                future_map = {
+                    pool.submit(
+                        self._llm_suggest_semantic_relations,
+                        domain, src_profile, candidates, call_kwargs,
+                    ): src_m.entity_class
+                    for src_m, src_profile, candidates in tasks
+                }
+                for fut in as_completed(future_map):
+                    ec = future_map[fut]
+                    try:
+                        proposals_by_class[ec] = fut.result()
+                    except Exception:
+                        proposals_by_class[ec] = []
+
+        for src_m, _, _ in tasks:
+            proposals = proposals_by_class.get(src_m.entity_class, [])
             src_concept_id = mapping_meta[src_m.id]["concept_id"]
             for proposal in proposals:
                 tgt_class = proposal.get("entity_class")
@@ -560,15 +604,19 @@ class MappingService:
                                 "via": "llm_semantic", "count": 1, "cardinality": "unknown"})
         return results
 
-    def _llm_suggest_semantic_relations(self, domain: str, src_profile: dict, candidates: list[dict]) -> list[dict]:
+    def _llm_suggest_semantic_relations(
+        self, domain: str, src_profile: dict, candidates: list[dict],
+        call_kwargs: dict | None = None,
+    ) -> list[dict]:
         """无字面证据时，让 LLM 基于实体名/字段判断该实体应该关联哪些其他实体。"""
         import json as _json
         from app.services import llm_service
         from app.services.model_config_selector import llm_call_kwargs, select_llm_model_config
 
-        call_kwargs = llm_call_kwargs(select_llm_model_config(
-            self._db, purpose_tags=("关系推断", "语义关联", "Ontology映射"), allow_vlm=False,
-        ))
+        if call_kwargs is None:
+            call_kwargs = llm_call_kwargs(select_llm_model_config(
+                self._db, purpose_tags=("关系推断", "语义关联", "Ontology映射"), allow_vlm=False,
+            ))
         if not call_kwargs:
             return []
         prompt = f"""领域：{domain or "通用"}
@@ -1596,25 +1644,63 @@ class MappingService:
         domain = project.domain if project else ""
         cn_by_class = {mp.entity_class: (mp.entity_class_cn or mp.entity_class) for mp in mappings}
 
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        from app.services.model_config_selector import llm_call_kwargs, select_llm_model_config
+
+        call_kwargs = llm_call_kwargs(select_llm_model_config(
+            self._db, purpose_tags=("业务规则推断", "Logic推断", "Ontology映射"), allow_vlm=False,
+        ))
+        if not call_kwargs:
+            return {
+                "created_logic_v2": 0, "created_logic_v1": 0,
+                "created_action_v2": 0, "created_action_v1": 0,
+            }
+
         created_logic_v2 = created_logic_v1 = created_action_v2 = created_action_v1 = 0
-        calls = 0
+        tasks: list[tuple[OntologyMapping, str, list[str], list[str]]] = []
+        seen_classes: set[str] = set()
         for m in mappings:
-            if calls >= self.MAX_LLM_BUSINESS_RULE_CALLS:
+            if len(tasks) >= self.MAX_LLM_BUSINESS_RULE_CALLS:
                 break
             meta = mapping_meta.get(m.id)
-            if not meta:
+            if not meta or m.entity_class in seen_classes:
                 continue
-            calls += 1
+            seen_classes.add(m.entity_class)
             ec_cn = cn_by_class.get(m.entity_class, m.entity_class)
             related_cn = sorted({
                 cn_by_class.get(r["tgt"], r["tgt"]) for r in relation_results if r.get("src") == m.entity_class
             } | {
                 cn_by_class.get(r["src"], r["src"]) for r in relation_results if r.get("tgt") == m.entity_class
             })
+            tasks.append((m, ec_cn, meta.get("columns", [])[:20], related_cn))
+
+        proposals_by_class: dict[str, list[dict]] = {}
+        if len(tasks) == 1:
+            m, ec_cn, cols, related_cn = tasks[0]
             try:
-                proposals = self._llm_suggest_business_rules(domain, ec_cn, meta.get("columns", [])[:20], related_cn)
+                proposals_by_class[m.entity_class] = self._llm_suggest_business_rules(
+                    domain, ec_cn, cols, related_cn, call_kwargs=call_kwargs,
+                )
             except Exception:
-                continue
+                proposals_by_class[m.entity_class] = []
+        elif len(tasks) > 1:
+            with ThreadPoolExecutor(max_workers=min(4, len(tasks))) as pool:
+                future_map = {
+                    pool.submit(
+                        self._llm_suggest_business_rules,
+                        domain, ec_cn, cols, related_cn, call_kwargs,
+                    ): m.entity_class
+                    for m, ec_cn, cols, related_cn in tasks
+                }
+                for fut in as_completed(future_map):
+                    ec = future_map[fut]
+                    try:
+                        proposals_by_class[ec] = fut.result()
+                    except Exception:
+                        proposals_by_class[ec] = []
+
+        for m, _, _, _ in tasks:
+            proposals = proposals_by_class.get(m.entity_class, [])
             for p in proposals:
                 cond, cond_desc = p.get("condition", ""), p.get("condition_desc", "")
                 action_name, action_desc = p.get("action_name"), p.get("action_desc", "")
@@ -1645,8 +1731,10 @@ class MappingService:
             "created_action_v2": created_action_v2, "created_action_v1": created_action_v1,
         }
 
-    def _llm_suggest_business_rules(self, domain: str, entity_cn: str, fields: list[str],
-                                    related_cn: list[str]) -> list[dict]:
+    def _llm_suggest_business_rules(
+        self, domain: str, entity_cn: str, fields: list[str],
+        related_cn: list[str], call_kwargs: dict | None = None,
+    ) -> list[dict]:
         """给定实体的字段和关联实体，让 LLM 基于领域知识提议真正的业务规则
         （条件触发）和对应动作 —— 不是数据格式校验，是"合格率<90%触发复审"
         这类业务逻辑。没有把握时应返回空数组，不应该编造。"""
@@ -1654,9 +1742,10 @@ class MappingService:
         from app.services import llm_service
         from app.services.model_config_selector import llm_call_kwargs, select_llm_model_config
 
-        call_kwargs = llm_call_kwargs(select_llm_model_config(
-            self._db, purpose_tags=("业务规则推断", "Logic推断", "Ontology映射"), allow_vlm=False,
-        ))
+        if call_kwargs is None:
+            call_kwargs = llm_call_kwargs(select_llm_model_config(
+                self._db, purpose_tags=("业务规则推断", "Logic推断", "Ontology映射"), allow_vlm=False,
+            ))
         if not call_kwargs:
             return []
         prompt = f"""领域：{domain or "通用"}
@@ -1775,13 +1864,25 @@ class MappingService:
                         rel_type = f"HAS_{max(set(prefixes), key=prefixes.count)}"
                         candidates.append((col, rel_type))
 
-        # 策略 4: LLM 辅助语义 FK 检测。仅在字面匹配一无所获时触发（低频），
-        # 且每次构建有调用上限（MAX_LLM_FK_DETECTION_CALLS）—— 这是让"采购
-        # 政策""库存交易"这类源数据里没有字面外键列、但语义上确实相关的实体
-        # 也能连上关系的兜底。显式设 ENABLE_LLM_FK_DETECTION=0/false 可关闭。
+        # 策略 4: LLM 辅助语义 FK 检测。仅在字面匹配一无所获时触发；
+        # 若已提供源样本行与目标主键值，则必须先确认源数据里至少存在一个值能匹配目标主键，
+        # 否则即便 LLM 猜出列名，后续外键关联写入也必然产出 0 条关系，白白浪费 O(N²) 次 LLM 调用。
+        # 无外键证据的实体（如"采购制度规则"）会由 Phase 2c 的 O(N) 语义连边统一处理。
         import os
         llm_fk_enabled = os.getenv("ENABLE_LLM_FK_DETECTION", "1").lower() not in ("0", "false", "no")
-        if (llm_fk_enabled and not candidates and src_cols
+        has_pk_overlap = True
+        if src_sample_rows is not None and tgt_pk_values is not None:
+            if not tgt_pk_values or not src_sample_rows:
+                has_pk_overlap = False
+            else:
+                tgt_norm = {self._normalize_fk_value(v) for v in tgt_pk_values if v}
+                has_pk_overlap = any(
+                    self._normalize_fk_value(str(row.get(col, "")).strip()) in tgt_norm
+                    for row in src_sample_rows[:50]
+                    for col in src_cols
+                    if row.get(col) not in (None, "")
+                )
+        if (llm_fk_enabled and has_pk_overlap and not candidates and src_cols
                 and self._llm_fk_detection_calls < self.MAX_LLM_FK_DETECTION_CALLS):
             try:
                 self._llm_fk_detection_calls += 1

@@ -163,7 +163,12 @@ def _execute_tool(tool_name: str, tool_args: dict, snapshot: dict) -> str:
     actions = snapshot["actions"]
 
     entity_ids = {e["id"] for e in entities}
-    entity_names = {e["name_cn"] for e in entities}
+    entity_refs: set[str] = set()
+    for e in entities:
+        for key in ("id", "name_cn", "name_en", "type"):
+            val = e.get(key)
+            if isinstance(val, str) and val.strip():
+                entity_refs.add(val.strip())
     logic_ids = {r["id"] for r in logic_rules}
 
     if tool_name == "get_ontology_summary":
@@ -222,7 +227,14 @@ def _execute_tool(tool_name: str, tool_args: dict, snapshot: dict) -> str:
     elif tool_name == "check_logic_refs":
         broken = []
         for rule in logic_rules:
-            missing = [e for e in rule.get("linked_entities", []) if e not in entity_names]
+            linked = rule.get("linked_entities") or []
+            if isinstance(linked, str):
+                try:
+                    parsed = json.loads(linked)
+                    linked = parsed if isinstance(parsed, list) else [linked]
+                except Exception:
+                    linked = [linked]
+            missing = [e for e in linked if str(e).strip() not in entity_refs]
             if missing:
                 broken.append({"rule_name": rule["name_cn"], "missing_entities": missing})
         return json.dumps({"broken_logic_refs": broken, "count": len(broken)}, ensure_ascii=False)
@@ -230,7 +242,14 @@ def _execute_tool(tool_name: str, tool_args: dict, snapshot: dict) -> str:
     elif tool_name == "check_action_refs":
         broken = []
         for action in actions:
-            missing_entities = [e for e in action.get("linked_entities", []) if e not in entity_names]
+            linked = action.get("linked_entities") or []
+            if isinstance(linked, str):
+                try:
+                    parsed = json.loads(linked)
+                    linked = parsed if isinstance(parsed, list) else [linked]
+                except Exception:
+                    linked = [linked]
+            missing_entities = [e for e in linked if str(e).strip() not in entity_refs]
             missing_logic = [lid for lid in action.get("linked_logic_ids", []) if lid not in logic_ids]
             if missing_entities or missing_logic:
                 broken.append({

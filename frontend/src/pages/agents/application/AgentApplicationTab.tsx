@@ -67,7 +67,8 @@ export default function AgentApplicationTab({ agentId }: Props) {
 
   const loadSessions = useCallback(() => {
     agentSessionsApi.list(agentId).then(res => {
-      setSessions(Array.isArray(res.items) ? res.items : [])
+      const items = Array.isArray(res.items) ? res.items : []
+      setSessions(items.filter(s => s.status !== 'closed'))
     }).catch(() => {})
   }, [agentId])
 
@@ -85,13 +86,19 @@ export default function AgentApplicationTab({ agentId }: Props) {
     agentSessionsApi.messages(sessionId).then(async res => {
       const items = Array.isArray(res.items) ? res.items : []
       setMessages(items)
+      // Restore the most recent Turn id for any session (completed or in-flight)
+      // so the Execution Trace & Ontology Access panels remain accessible after
+      // switching sessions or refreshing the page.
+      const lastWithTurn = [...items].reverse().find(m => m.turn_id)
+      if (lastWithTurn?.turn_id) {
+        setLastTurnId(lastWithTurn.turn_id)
+      }
       // a session reopened after its last Turn failed has a dangling user
       // message with no assistant reply — without this check it looks
       // exactly like the agent silently never responded, with no error
       // shown (only a Turn that fails while the tab is open surfaces one)
       const last = items[items.length - 1]
       if (last?.role === 'user' && last.turn_id) {
-        setLastTurnId(last.turn_id)
         try {
           const status = await agentStreamApi.getTurnStatus(last.turn_id)
           if (status.status === 'failed') {
@@ -109,6 +116,21 @@ export default function AgentApplicationTab({ agentId }: Props) {
       selectSession(session.id)
     }).catch(() => {})
   }, [agentId, selectSession])
+
+  const deleteSession = useCallback((sessionId: string) => {
+    agentSessionsApi.close(sessionId).then(() => {
+      setSessions(prev => prev.filter(s => s.id !== sessionId))
+      if (activeSessionId === sessionId) {
+        setActiveSessionId(null)
+        setMessages([])
+        setLastTurnId(null)
+        setTraceOpen(false)
+        setStream(initialStreamState)
+        setClarification(null)
+        setPendingApprovalId(null)
+      }
+    }).catch(() => {})
+  }, [activeSessionId])
 
   // interrupt-event side effects (mounting the clarification box / approval
   // card) apply to BOTH the live SSE reader loop and the polling fallback —
@@ -293,7 +315,7 @@ export default function AgentApplicationTab({ agentId }: Props) {
         </div>
         <div className="flex flex-1 min-h-0">
           <SessionSidebar sessions={sessions} activeSessionId={activeSessionId}
-            onSelect={selectSession} onNew={newSession} />
+            onSelect={selectSession} onNew={newSession} onDelete={deleteSession} />
           <ConversationPanel messages={messages} stream={stream} clarification={clarification}
             pendingApprovalId={pendingApprovalId} onSend={sendMessage}
             onAnswerClarification={answerClarification} onApprovalResolved={onApprovalResolved}

@@ -284,7 +284,3 @@ cd backend && python scripts/reset_admin_password.py
 <sub>由 [`scripts/gen_star_history.py`](scripts/gen_star_history.py) 生成，[GitHub Actions](.github/workflows/star-history.yml) 每日自动更新</sub>
 
 ---
-
-## 许可证
-
-[PolyForm Noncommercial License 1.0.0](LICENSE) —— 仅允许非商业用途（个人学习、科研、教育、非营利/政府机构使用）免费使用；商业用途需向版权方另行获取商业授权。

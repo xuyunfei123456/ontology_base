@@ -260,6 +260,8 @@
   "actions": {
     "add": "Add Action",
     "empty": "No actions yet",
+    "no_match": "No matching actions",
+    "ph_search": "Search name / description...",
     "delete_title": "Delete Action",
     "delete_confirm": "Delete action “{{name}}”? This cannot be undone.",
     "col_name": "Name",
@@ -802,7 +804,11 @@
     "retry": "Retry",
     "confirm_delete": "Confirm Delete",
     "unknown": "Unknown",
-    "none": "None yet"
+    "none": "None yet",
+    "pagination_total": "{{total}} total (showing {{start}}-{{end}})",
+    "pagination_per_page": "Per page",
+    "pagination_prev": "Prev",
+    "pagination_next": "Next"
   },
   "audit": {
     "title": "AI Quality Audit",
@@ -1015,8 +1021,24 @@
     "regenerate": "Regenerate",
     "link_desc": "Link an approved Curated Dataset and configure field mapping to build ontology entities.",
     "link_dataset_button": "Link Dataset",
+    "build_all": "Rebuild All",
+    "building_all": "Building all...",
+    "build_all_hint": "Re-run all mappings, infer entity relations (including semantic links for isolated entities), discover logic rules and actions, and sync to graph and vector store.",
+    "build_all_done": "Full build complete: {{instances}} instances, {{relations}} relations, {{logic}} logic rules, {{actions}} actions.",
+    "build_all_failed": "Full build failed",
     "empty_title": "No Curated Dataset linked yet",
-    "empty_hint": "Click \"Link Dataset\" in the top-right to configure a mapping"
+    "empty_hint": "Click \"Link Dataset\" in the top-right to configure a mapping",
+    "select_multiple_hint": "Select one or more Curated Datasets to generate and link mappings together",
+    "selected_count": "{{count}} selected",
+    "select_all_unlinked": "Select all unlinked",
+    "clear_selection": "Clear",
+    "already_linked": "Linked",
+    "search_datasets": "Search datasets...",
+    "suggesting_progress": "Generating mappings ({{done}}/{{total}})...",
+    "saving_progress": "Saving mappings ({{done}}/{{total}})...",
+    "auto_generate_count": "Auto-generate Mapping ({{count}})",
+    "confirm_save_count": "Confirm & Save Mapping ({{count}})",
+    "remove_item": "Remove"
   },
   "graph": {
     "uncategorized": "Uncategorized",

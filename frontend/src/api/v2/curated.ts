@@ -6,6 +6,7 @@ export interface CuratedDataset {
   status: string
   row_count: number | null
   quality_score: number | null
+  produced_by_pipeline_id?: string | null
 }
 
 export interface CuratedPreview {

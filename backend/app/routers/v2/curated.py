@@ -46,6 +46,7 @@ class CuratedDatasetResponse(BaseModel):
     status: str
     row_count: Optional[int] = None
     quality_score: Optional[float] = None
+    produced_by_pipeline_id: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -86,19 +87,123 @@ def list_curated(db: Session = Depends(get_db), current_user: User = Depends(get
             status=real_status,
             row_count=ver.rowcount if ver else None,
             quality_score=quality,
+            produced_by_pipeline_id=r.produced_by_pipeline_id,
         ))
     return result
+
+
+def _find_surviving_run_version_id(
+    db: Session, run, deleted_version_ids: set[str],
+) -> str | None:
+    """为将被删除版本引用的 PipelineRun 查找仍然存活的替代 DatasetVersion ID。"""
+    from app.models.v2.dataset import DatasetVersion
+    from app.models.v2.pipeline import PipelineRunInput
+
+    candidates: list[str] = []
+    outputs = ((run.stats or {}).get("meta") or {}).get("outputs") or []
+    if isinstance(outputs, list):
+        for output in outputs:
+            if isinstance(output, dict):
+                cand = output.get("curated_dataset_version_id")
+                if isinstance(cand, str) and cand and cand not in deleted_version_ids:
+                    candidates.append(cand)
+
+    lineage_rows = (
+        db.query(PipelineRunInput.dataset_version_id)
+        .filter(PipelineRunInput.pipeline_run_id == run.id)
+        .order_by(PipelineRunInput.input_ordinal.asc())
+        .all()
+    )
+    for (cand,) in lineage_rows:
+        if isinstance(cand, str) and cand and cand not in deleted_version_ids:
+            candidates.append(cand)
+
+    if not candidates:
+        return None
+
+    deduped = list(dict.fromkeys(candidates))
+    existing_ids = {
+        v_id
+        for (v_id,) in db.query(DatasetVersion.id).filter(DatasetVersion.id.in_(deduped)).all()
+    }
+    for cand in deduped:
+        if cand in existing_ids:
+            return cand
+    return None
 
 
 @router.delete("/{dataset_id}", status_code=204, dependencies=[Depends(_readable)])
 def delete_curated(dataset_id: str, db: Session = Depends(get_db), _admin=Depends(require_admin)):
     """删除 Curated Dataset 及其版本数据（仅管理员）"""
+    from app.models.processing_artifact import ProcessingArtifact
+    from app.models.semantic_snapshot import SemanticSnapshotInput
+    from app.models.v2.curated import CuratedRowEdit
     from app.models.v2.dataset import Dataset, DatasetVersion, MediaItem
+    from app.models.v2.mapping import OntologyLinkMapping, OntologyMapping
+    from app.models.v2.pipeline import Pipeline, PipelineRun
+    from app.models.v2.source_access import SourceAccessGrant
+
     ds = db.query(Dataset).filter(Dataset.id == dataset_id, Dataset.kind == "curated").first()
     if not ds:
         raise HTTPException(404, "Curated dataset not found")
-    # 清理关联版本和媒体项
-    ver_ids = [v.id for v in db.query(DatasetVersion).filter(DatasetVersion.dataset_id == dataset_id).all()]
+
+    ver_ids = [
+        v_id
+        for (v_id,) in db.query(DatasetVersion.id).filter(DatasetVersion.dataset_id == dataset_id).all()
+    ]
+    ver_id_set = set(ver_ids)
+
+    # 不可变语义快照引用保护（在任何写操作前检查）
+    if ver_ids:
+        ver_referenced = (
+            db.query(SemanticSnapshotInput.id)
+            .filter(SemanticSnapshotInput.dataset_version_id.in_(ver_ids))
+            .first()
+        )
+        if ver_referenced is not None:
+            raise HTTPException(
+                status_code=409,
+                detail="该结构化数据集的版本已被语义快照引用，无法删除。",
+            )
+
+    affected_runs = (
+        db.query(PipelineRun).filter(PipelineRun.dataset_version_id.in_(ver_ids)).all()
+        if ver_ids
+        else []
+    )
+    runs_to_update: list[tuple[PipelineRun, str | None]] = []
+    runs_to_delete: list[str] = []
+    for run in affected_runs:
+        replacement_version_id = _find_surviving_run_version_id(db, run, ver_id_set)
+        if replacement_version_id is None and run.status == "success":
+            run_referenced = (
+                db.query(SemanticSnapshotInput.id)
+                .filter(SemanticSnapshotInput.pipeline_run_id == run.id)
+                .first()
+            )
+            if run_referenced is not None:
+                raise HTTPException(
+                    status_code=409,
+                    detail="该结构化数据集关联的管道运行记录已被语义快照引用，无法删除。",
+                )
+            runs_to_delete.append(run.id)
+        else:
+            runs_to_update.append((run, replacement_version_id))
+
+    for run, replacement_version_id in runs_to_update:
+        run.dataset_version_id = replacement_version_id
+    if runs_to_update:
+        # SessionLocal 开启了 autoflush=False；必须先将 PipelineRun 的更新刷入数据库，
+        # 否则后续 bulk DELETE v2_dataset_versions 会在 UPDATE 之前执行，触发外键冲突。
+        db.flush()
+
+    if runs_to_delete:
+        db.query(ProcessingArtifact).filter(
+            ProcessingArtifact.pipeline_run_id.in_(runs_to_delete)
+        ).update({ProcessingArtifact.pipeline_run_id: None}, synchronize_session=False)
+        db.query(PipelineRun).filter(PipelineRun.id.in_(runs_to_delete)).delete(synchronize_session=False)
+
+    # 清理关联版本、产物和媒体项
     media_uris: list[str] = []
     if ver_ids:
         media_items = db.query(MediaItem).filter(MediaItem.dataset_version_id.in_(ver_ids)).all()
@@ -107,13 +212,43 @@ def delete_curated(dataset_id: str, db: Session = Depends(get_db), _admin=Depend
             if m.ocr_result_uri:
                 media_uris.append(m.ocr_result_uri)
         db.query(MediaItem).filter(MediaItem.dataset_version_id.in_(ver_ids)).delete(synchronize_session=False)
-    db.query(DatasetVersion).filter(DatasetVersion.dataset_id == dataset_id).delete(synchronize_session=False)
-    # 清理审核记录
+        db.query(ProcessingArtifact).filter(
+            ProcessingArtifact.dataset_version_id.in_(ver_ids)
+        ).delete(synchronize_session=False)
+        db.query(DatasetVersion).filter(DatasetVersion.dataset_id == dataset_id).delete(synchronize_session=False)
+
+    # 解除其他表对 v2_datasets / v2_curated_datasets 的外键引用，并清理失效映射
+    db.query(Pipeline).filter(Pipeline.source_dataset_id == dataset_id).update(
+        {Pipeline.source_dataset_id: None}, synchronize_session=False
+    )
+    db.query(OntologyMapping).filter(OntologyMapping.curated_dataset_id == dataset_id).delete(
+        synchronize_session=False
+    )
+    db.query(OntologyLinkMapping).filter(
+        (OntologyLinkMapping.src_dataset_id == dataset_id)
+        | (OntologyLinkMapping.tgt_dataset_id == dataset_id)
+    ).delete(synchronize_session=False)
+    if ds.produced_by_pipeline_id:
+        producing_pl = db.get(Pipeline, ds.produced_by_pipeline_id)
+        if producing_pl and isinstance(producing_pl.target_curated_ids, list) and dataset_id in producing_pl.target_curated_ids:
+            producing_pl.target_curated_ids = [
+                cid for cid in producing_pl.target_curated_ids if cid != dataset_id
+            ]
+
+    # 清理审核记录与行编辑
+    review_ids = [
+        r_id
+        for (r_id,) in db.query(CuratedReview.id).filter(CuratedReview.curated_dataset_id == dataset_id).all()
+    ]
+    if review_ids:
+        db.query(CuratedRowEdit).filter(CuratedRowEdit.review_id.in_(review_ids)).delete(synchronize_session=False)
     db.query(CuratedReview).filter(CuratedReview.curated_dataset_id == dataset_id).delete(synchronize_session=False)
     # 若曾发起过审核，_ensure_curated_dataset_row/旧版 /review 端点会用相同 id
     # 懒创建一条 v2_curated_datasets 镜像行作为 CuratedReview 的 FK 桥接——上面
     # 只删了 v2_datasets 里的真本体行，这条镜像行没有别的清理入口，不删就永久残留
     db.query(CuratedDataset).filter(CuratedDataset.id == dataset_id).delete(synchronize_session=False)
+    db.query(SourceAccessGrant).filter(SourceAccessGrant.dataset_id == dataset_id).delete(synchronize_session=False)
+    db.flush()
     db.delete(ds)
     db.commit()
 

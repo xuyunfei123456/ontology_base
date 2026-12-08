@@ -54,20 +54,10 @@ def start_extraction(ontology_id: str, body: ExtractionRequest, db: Session = De
     project.status = "creating"
     db.commit()
 
-    # Queue Celery task
-    try:
-        from app.tasks.extraction import run_extraction
-        run_extraction.delay(task.id)
-    except Exception:
-        # If celery not available, run synchronously in background thread
-        import threading
-        def run_sync():
-            from app.tasks.extraction import run_extraction
-            try:
-                run_extraction(task.id)
-            except Exception:
-                logger.exception("synchronous extraction failed for task %s", task.id)
-        threading.Thread(target=run_sync, daemon=True).start()
+    # Queue Celery task only if a live worker consumes its queue; otherwise run in background thread
+    from app.tasks.extraction import run_extraction
+    from app.tasks.celery_app import dispatch_or_run_in_thread
+    dispatch_or_run_in_thread(run_extraction, task.id, logger=logger)
 
     return {"data": {"task_id": task.id}, "message": "Extraction queued"}
 

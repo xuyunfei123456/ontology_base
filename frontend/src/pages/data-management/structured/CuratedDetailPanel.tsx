@@ -150,13 +150,15 @@ export default function CuratedDetailPanel({
   }
 
   const handleDelete = async () => {
+    if (deleting) return
     setDeleting(true)
     try {
       await curatedApi.delete(datasetId)
       onDeleted(datasetId)
     } catch {
-      setDeleting(false)
       setShowDeleteConfirm(false)
+    } finally {
+      setDeleting(false)
     }
   }
 

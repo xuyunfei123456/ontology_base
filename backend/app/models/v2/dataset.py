@@ -27,7 +27,7 @@ class Dataset(Base):
     lifecycle_state: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
     access_mode: Mapped[str] = mapped_column(String(20), nullable=False, default="inherit")
     created_by: Mapped[str | None] = mapped_column(String, ForeignKey("users.id"), nullable=True)
-    produced_by_pipeline_id: Mapped[str | None] = mapped_column(String, ForeignKey("v2_pipelines.id"), nullable=True)
+    produced_by_pipeline_id: Mapped[str | None] = mapped_column(String, ForeignKey("v2_pipelines.id", ondelete="SET NULL"), nullable=True)
     # 产出这份数据时实际读取的输入 Dataset id；访问判定只看它，不看 Pipeline 之后被改成什么
     produced_from: Mapped[list | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))

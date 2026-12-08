@@ -21,6 +21,14 @@ export const ontologyApi = {
 
   // Entities
   listEntities: (oid: string) => apiClient.get<Entity[]>(`/ontologies/${oid}/entities`),
+  listEntitiesPage: (
+    oid: string,
+    params: { page: number; page_size: number; search?: string; type?: string; sort_by?: string; sort_dir?: 'asc' | 'desc' }
+  ) =>
+    apiClient.get<{ items: Entity[]; total: number; page: number; page_size: number; types: string[] }>(
+      `/ontologies/${oid}/entities`,
+      { params }
+    ),
   createEntity: (oid: string, body: Partial<Entity>) => apiClient.post<Entity>(`/ontologies/${oid}/entities`, body),
   updateEntity: (oid: string, eid: string, body: Partial<Entity>) => apiClient.put<Entity>(`/ontologies/${oid}/entities/${eid}`, body),
   deleteEntity: (oid: string, eid: string) => apiClient.delete(`/ontologies/${oid}/entities/${eid}`),
@@ -31,12 +39,22 @@ export const ontologyApi = {
 
   // Logic
   listLogic: (oid: string) => apiClient.get<LogicRule[]>(`/ontologies/${oid}/logic`),
+  listLogicPage: (oid: string, params: { page: number; page_size: number; search?: string }) =>
+    apiClient.get<{ items: LogicRule[]; total: number; page: number; page_size: number }>(
+      `/ontologies/${oid}/logic`,
+      { params }
+    ),
   createLogic: (oid: string, body: Partial<LogicRule>) => apiClient.post<LogicRule>(`/ontologies/${oid}/logic`, body),
   updateLogic: (oid: string, lid: string, body: Partial<LogicRule>) => apiClient.put<LogicRule>(`/ontologies/${oid}/logic/${lid}`, body),
   deleteLogic: (oid: string, lid: string) => apiClient.delete(`/ontologies/${oid}/logic/${lid}`),
 
   // Actions
   listActions: (oid: string) => apiClient.get<Action[]>(`/ontologies/${oid}/actions`),
+  listActionsPage: (oid: string, params: { page: number; page_size: number; search?: string }) =>
+    apiClient.get<{ items: Action[]; total: number; page: number; page_size: number }>(
+      `/ontologies/${oid}/actions`,
+      { params }
+    ),
   createAction: (oid: string, body: Partial<Action>) => apiClient.post<Action>(`/ontologies/${oid}/actions`, body),
   updateAction: (oid: string, aid: string, body: Partial<Action>) => apiClient.put<Action>(`/ontologies/${oid}/actions/${aid}`, body),
   deleteAction: (oid: string, aid: string) => apiClient.delete(`/ontologies/${oid}/actions/${aid}`),
@@ -53,7 +71,7 @@ export const ontologyApi = {
       params: { format },
       responseType: 'blob',
     })) as unknown as Blob
-    if (blob.type.includes('json')) {
+    if (format !== 'json' && blob.type.includes('json')) {
       const err = JSON.parse(await blob.text())
       throw err
     }

@@ -108,3 +108,58 @@ class TestAuditBrokenSessionFallback:
             assert task.error
         finally:
             s.close()
+
+
+class TestAuditWorkerDispatchFallback:
+    def test_falls_back_to_thread_when_no_worker_for_queue(self, monkeypatch):
+        import threading
+        from app.tasks import celery_app as celery_mod
+
+        called = threading.Event()
+        received = []
+
+        class DummyTask:
+            name = "app.tasks.audit.run_audit"
+
+            def delay(self, *_args):
+                raise AssertionError("delay() should not be called when no worker consumes the queue")
+
+            def __call__(self, task_id):
+                received.append(task_id)
+                called.set()
+
+        monkeypatch.setattr(celery_mod, "has_worker_for_queue", lambda q, timeout=0.5: False)
+        mode = celery_mod.dispatch_or_run_in_thread(DummyTask(), "task-123")
+        assert mode == "thread"
+        assert called.wait(timeout=3.0)
+        assert received == ["task-123"]
+
+    def test_uses_celery_when_worker_consumes_target_queue(self, monkeypatch):
+        from app.tasks import celery_app as celery_mod
+
+        delayed = []
+
+        class DummyTask:
+            name = "app.tasks.audit.run_audit"
+
+            def delay(self, task_id):
+                delayed.append(task_id)
+
+            def __call__(self, *_args):
+                raise AssertionError("local call should not run when celery worker is available")
+
+        monkeypatch.setattr(celery_mod, "has_worker_for_queue", lambda q, timeout=0.5: q == "artifact.extraction")
+        mode = celery_mod.dispatch_or_run_in_thread(DummyTask(), "task-456")
+        assert mode == "celery"
+        assert delayed == ["task-456"]
+
+    def test_has_worker_for_queue_ignores_workers_on_other_queues(self, monkeypatch):
+        from app.tasks import celery_app as celery_mod
+
+        class FakeInspect:
+            def active_queues(self):
+                return {"worker@1": [{"name": "housekeeping"}]}
+
+        monkeypatch.setattr(celery_mod.celery_app.control, "inspect", lambda timeout=0.5: FakeInspect())
+        assert celery_mod.has_worker_for_queue("artifact.extraction") is False
+        assert celery_mod.has_worker_for_queue("housekeeping") is True

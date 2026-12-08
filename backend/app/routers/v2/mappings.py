@@ -120,22 +120,27 @@ def list_mappings(ontology_id: str, db: Session = Depends(get_db), _=Depends(_re
     mappings = svc.get_mappings(ontology_id)
     result = []
     for m in mappings:
+        if not m.curated_dataset_id:
+            # 跳过历史遗留的失效映射（原数据集已被删除）
+            continue
         dataset_name = None
         row_count = None
-        if m.curated_dataset_id:
-            ds = db.query(Dataset).filter(Dataset.id == m.curated_dataset_id).first()
-            if ds:
-                dataset_name = ds.name
+        ds = db.query(Dataset).filter(Dataset.id == m.curated_dataset_id).first()
+        if ds:
+            dataset_name = ds.name
+        else:
+            cd = db.query(CuratedDataset).filter(CuratedDataset.id == m.curated_dataset_id).first()
+            if cd:
+                dataset_name = cd.name
             else:
-                cd = db.query(CuratedDataset).filter(CuratedDataset.id == m.curated_dataset_id).first()
-                if cd:
-                    dataset_name = cd.name
-            from app.models.v2.dataset import DatasetVersion
-            ver = db.query(DatasetVersion).filter(
-                DatasetVersion.dataset_id == m.curated_dataset_id
-            ).order_by(DatasetVersion.version_no.desc()).first()
-            if ver:
-                row_count = ver.rowcount
+                # 引用的数据集记录已不存在，跳过失效映射
+                continue
+        from app.models.v2.dataset import DatasetVersion
+        ver = db.query(DatasetVersion).filter(
+            DatasetVersion.dataset_id == m.curated_dataset_id
+        ).order_by(DatasetVersion.version_no.desc()).first()
+        if ver:
+            row_count = ver.rowcount
         result.append({
             "id": m.id,
             "curated_dataset_id": m.curated_dataset_id,
@@ -149,6 +154,22 @@ def list_mappings(ontology_id: str, db: Session = Depends(get_db), _=Depends(_re
             "created_at": m.created_at.isoformat() if m.created_at else None,
         })
     return result
+
+
+@router.delete("/{ontology_id}/mappings/{mapping_id}", status_code=204)
+def delete_mapping(ontology_id: str, mapping_id: str, db: Session = Depends(get_db), current_user: User = Depends(_edit_project)):
+    from app.models.v2.mapping import OntologyMapping
+    mapping = db.query(OntologyMapping).filter(
+        OntologyMapping.id == mapping_id,
+        OntologyMapping.ontology_id == ontology_id,
+    ).first()
+    if not mapping:
+        raise HTTPException(404, "Mapping not found")
+    def _write():
+        db.delete(mapping)
+        db.commit()
+        return None
+    return OntologyWorkingCopyService.mutate(db, ontology_id=ontology_id, actor_id=current_user.id, operation="mapping.delete", callback=_write)
 
 
 @router.post("/{ontology_id}/mappings/{mapping_id}/apply")

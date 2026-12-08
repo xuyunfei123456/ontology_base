@@ -140,6 +140,17 @@ def test_check_logic_refs_valid():
     assert result["count"] == 0
 
 
+def test_check_logic_and_action_refs_accept_name_en_type_and_id():
+    e = {"id": "e1", "name_cn": "供应商订单", "name_en": "SupplierOrder", "type": "SupplierOrder"}
+    rule_en = _make_logic_rule("l1", "映射规则", linked_entities=["SupplierOrder"])
+    rule_id = _make_logic_rule("l2", "ID规则", linked_entities=["e1"])
+    action_en = _make_action("更新供应商订单", linked_entities=["SupplierOrder"], linked_logic_ids=["l1"])
+    s = _make_snapshot([e], [], [rule_en, rule_id], [action_en])
+
+    assert json.loads(_execute_tool("check_logic_refs", {}, s))["count"] == 0
+    assert json.loads(_execute_tool("check_action_refs", {}, s))["count"] == 0
+
+
 def test_check_logic_refs_detects_missing_entity():
     e = _make_entity("e1", "费用", "Finance")
     rule = _make_logic_rule("l1", "超标检查", linked_entities=["费用", "预算"])

@@ -62,10 +62,14 @@ async def _read_upload_bounded(
 @router.post("/upload", status_code=201)
 async def upload_dataset(file: UploadFile = File(...), db: Session = Depends(get_db),
                          current_user: User = Depends(require_editor)):
-    """上传 CSV/Excel 文件，自动创建 raw Dataset + DatasetVersion"""
+    """上传 CSV/Excel 文件，自动创建 raw Dataset + DatasetVersion。
+    多 Sheet 的 Excel 文件（.xlsx/.xls）会为每个非空 Sheet 分别创建独立 Dataset。"""
+    import logging
     import os
     from app.config import settings
+    from app.services.ingestion.records import inspect_excel_sheets
 
+    logger = logging.getLogger(__name__)
     name = os.path.splitext(file.filename or "upload")[0]
     ext = (file.filename or "").rsplit(".", 1)[-1].lower()
     allowed = {e.strip() for e in settings.allowed_upload_extensions.split(",") if e.strip()}
@@ -87,22 +91,93 @@ async def upload_dataset(file: UploadFile = File(...), db: Session = Depends(get
         kind = "unstructured"
 
     svc = DatasetService(db)
-    ds = svc.create_dataset(name=name, kind=kind)
-    # 文件来源始终 restricted，创建者通过初始 grant 获得访问（设计 §4.1）
-    ds.access_mode = "restricted"
-    ds.created_by = current_user.id
-    ds.security_domain_id = current_user.security_domain_id
-    grant_creator(db, current_user, dataset_id=ds.id)
-    db.commit()
-    # 估算行数
-    rowcount = None
-    if ext == "csv":
+
+    def _create_one(
+        ds_name: str,
+        *,
+        rowcount: int | None = None,
+        schema_json: dict | None = None,
+        resource_key: str | None = None,
+        sheet_name: str | None = None,
+    ) -> dict:
+        ds = svc.create_dataset(name=ds_name, kind=kind, resource_key=resource_key)
+        # 文件来源始终 restricted，创建者通过初始 grant 获得访问（设计 §4.1）
+        ds.access_mode = "restricted"
+        ds.created_by = current_user.id
+        ds.security_domain_id = current_user.security_domain_id
+        if schema_json:
+            ds.schema_json = schema_json
+        grant_creator(db, current_user, dataset_id=ds.id)
+        db.commit()
+        svc.create_version(
+            ds.id,
+            content,
+            rowcount=rowcount,
+            format=ext,
+            schema_json=schema_json,
+            created_by=current_user.id,
+        )
+        item = {
+            "id": ds.id,
+            "name": ds.name,
+            "kind": ds.kind,
+            "dataset_type": "raw_dataset",
+            "schema_type": "tabular",
+        }
+        if sheet_name is not None:
+            item["sheet_name"] = sheet_name
+        if rowcount is not None:
+            item["rowcount"] = rowcount
+        return item
+
+    created: list[dict] = []
+    if ext in ("xlsx", "xls"):
+        sheets: list[dict] = []
         try:
-            rowcount = content.count(b"\n")
-        except Exception:
-            pass
-    svc.create_version(ds.id, content, rowcount=rowcount, format=ext, created_by=current_user.id)
-    return {"data": {"id": ds.id, "name": ds.name, "kind": ds.kind, "dataset_type": "raw_dataset", "schema_type": "tabular"}}
+            sheets = inspect_excel_sheets(content, ext)
+        except Exception as exc:
+            logger.warning("Failed to inspect sheets for %s: %s", file.filename, exc)
+
+        if len(sheets) > 1:
+            for sheet in sheets:
+                sheet_name = sheet["sheet_name"]
+                ds_name = f"{name} - {sheet_name}"
+                schema_json = {"sheet_name": sheet_name, "columns": sheet["columns"]}
+                created.append(
+                    _create_one(
+                        ds_name,
+                        rowcount=sheet["rowcount"],
+                        schema_json=schema_json,
+                        resource_key=sheet_name,
+                        sheet_name=sheet_name,
+                    )
+                )
+        elif len(sheets) == 1:
+            sheet = sheets[0]
+            sheet_name = sheet["sheet_name"]
+            schema_json = {"sheet_name": sheet_name, "columns": sheet["columns"]}
+            created.append(
+                _create_one(
+                    name,
+                    rowcount=sheet["rowcount"],
+                    schema_json=schema_json,
+                    resource_key=sheet_name,
+                    sheet_name=sheet_name,
+                )
+            )
+        else:
+            created.append(_create_one(name))
+    else:
+        rowcount = None
+        if ext == "csv":
+            try:
+                rowcount = content.count(b"\n")
+            except Exception:
+                pass
+        created.append(_create_one(name, rowcount=rowcount))
+
+    primary = created[0]
+    return {"data": {**primary, "datasets": created}}
 
 @router.get("", response_model=list[DatasetResponse])
 def list_datasets(kind: str | None = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):

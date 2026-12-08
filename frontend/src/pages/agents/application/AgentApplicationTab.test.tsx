@@ -351,4 +351,74 @@ describe('P4B-STREAMUI', () => {
     await userEvent.type(screen.getByPlaceholderText(/输入消息/), '再问一句')
     expect((screen.getByRole('button', { name: '发送' }) as HTMLButtonElement).disabled).toBe(false)
   })
+
+  it('restores execution trace turn_id when reopening a completed session', async () => {
+    server.use(
+      http.get('*/api/v1/agents/a-1/sessions', () =>
+        HttpResponse.json({ data: { items: [SESSION], next_cursor: null, has_more: false }, message: 'ok' })),
+      http.get('*/api/v1/agent-sessions/s-1/messages', () =>
+        HttpResponse.json({
+          data: {
+            items: [
+              { id: 'm-1', session_id: 's-1', turn_id: 't-done', role: 'user', ordinal: 1, content: 'hi' },
+              { id: 'm-2', session_id: 's-1', turn_id: 't-done', role: 'assistant', ordinal: 2, content: 'hello back' },
+            ],
+            next_cursor: null,
+            has_more: false,
+          },
+          message: 'ok',
+        })),
+      http.get('*/api/v1/agent-turns/t-done/events*', () =>
+        HttpResponse.json({
+          data: {
+            items: [{ id: 'e-1', turn_id: 't-done', sequence: 1, event_type: 'model_call', payload: {} }],
+            next_cursor: null,
+            has_more: false,
+            terminal: true,
+          },
+          message: 'ok',
+        })),
+      http.get('*/api/v1/agent-turns/t-done/lineage', () =>
+        HttpResponse.json({ data: { items: [] }, message: 'ok' })),
+    )
+    render(<AgentApplicationTab agentId="a-1" />)
+    await screen.findByText('第一个会话')
+    await userEvent.click(screen.getByText('第一个会话'))
+    await screen.findByText('hello back')
+    const toggle = screen.getByTestId('trace-toggle') as HTMLButtonElement
+    await waitFor(() => expect(toggle.disabled).toBe(false))
+    await userEvent.click(toggle)
+    expect(await screen.findByTestId('trace-panel')).toBeTruthy()
+  })
+
+  it('deletes a session from the sidebar and hides closed sessions', async () => {
+    let deleted = false
+    server.use(
+      http.get('*/api/v1/agents/a-1/sessions', () =>
+        HttpResponse.json({
+          data: {
+            items: [
+              SESSION,
+              { ...SESSION, id: 's-closed', status: 'closed', title: '已关闭会话' },
+            ],
+            next_cursor: null,
+            has_more: false,
+          },
+          message: 'ok',
+        })),
+      http.get('*/api/v1/agent-sessions/s-1/messages', () =>
+        HttpResponse.json({ data: { items: [], next_cursor: null, has_more: false }, message: 'ok' })),
+      http.delete('*/api/v1/agent-sessions/s-1', () => {
+        deleted = true
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    render(<AgentApplicationTab agentId="a-1" />)
+    await screen.findByText('第一个会话')
+    expect(screen.queryByText('已关闭会话')).toBeNull()
+    await userEvent.click(screen.getByText('第一个会话'))
+    await userEvent.click(screen.getByTestId('session-delete-s-1'))
+    await waitFor(() => expect(deleted).toBe(true))
+    await waitFor(() => expect(screen.queryByText('第一个会话')).toBeNull())
+  })
 })
