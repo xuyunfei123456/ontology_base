@@ -75,7 +75,7 @@ function QuarantineList() {
             </label>
             <button onClick={() => handleClaim(item)}
               disabled={!(choice[item.id] ?? item.suggested_owner_id)}
-              className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs disabled:opacity-50">
+              className="px-3 py-1.5 bg-brand-6 text-white rounded-lg text-xs disabled:opacity-50">
               {t('sourceAccess.claim')}
             </button>
           </li>

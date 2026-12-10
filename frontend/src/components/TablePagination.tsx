@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { cn } from '@/lib/utils'
 
 export interface TablePaginationProps {
   page: number
@@ -40,9 +41,9 @@ export default function TablePagination({
   const pageNumbers = buildPageNumbers(safePage, totalPages)
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t bg-gray-50/60 text-xs text-gray-600">
-      <div className="flex items-center gap-3">
-        <span>
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-black/[0.06] bg-[#FAFAFC] text-xs text-ink-secondary">
+      <div className="flex items-center gap-4">
+        <span className="tabular-nums text-xs text-ink-secondary">
           {t('common.pagination_total', { total, start: startIdx, end: endIdx })}
         </span>
         <label className="flex items-center gap-1.5">
@@ -51,7 +52,7 @@ export default function TablePagination({
             value={pageSize}
             onChange={e => onPageSizeChange(Number(e.target.value))}
             aria-label={t('common.pagination_per_page')}
-            className="border rounded px-2 py-1 bg-white text-xs text-gray-700"
+            className="border border-black/[0.1] rounded-lg px-2 py-1 bg-white text-xs text-ink-primary focus:border-brand-6"
           >
             {pageSizeOptions.map(size => (
               <option key={size} value={size}>
@@ -68,15 +69,15 @@ export default function TablePagination({
           disabled={safePage <= 1}
           onClick={() => onPageChange(safePage - 1)}
           aria-label={t('common.pagination_prev')}
-          className="inline-flex items-center gap-0.5 px-2 py-1 border rounded bg-white hover:bg-gray-100 disabled:opacity-40 disabled:pointer-events-none"
+          className="inline-flex items-center gap-0.5 h-7 px-2.5 rounded-lg border border-black/[0.08] bg-white text-ink-primary hover:bg-black/[0.03] transition-colors disabled:opacity-40 disabled:pointer-events-none"
         >
-          <ChevronLeft size={14} />
+          <ChevronLeft size={13} strokeWidth={1.75} />
           <span>{t('common.pagination_prev')}</span>
         </button>
 
         {pageNumbers.map((item, idx) =>
           item === 'ellipsis' ? (
-            <span key={`e-${idx}`} className="px-1.5 text-gray-400">
+            <span key={`e-${idx}`} className="px-1.5 text-ink-disabled">
               …
             </span>
           ) : (
@@ -85,11 +86,12 @@ export default function TablePagination({
               type="button"
               onClick={() => onPageChange(item)}
               aria-current={item === safePage ? 'page' : undefined}
-              className={`min-w-[28px] px-2 py-1 border rounded text-center ${
+              className={cn(
+                'min-w-[28px] h-7 px-2 rounded-lg text-center tabular-nums transition-colors',
                 item === safePage
-                  ? 'bg-black text-white border-black font-medium'
-                  : 'bg-white text-gray-700 hover:bg-gray-100'
-              }`}
+                  ? 'bg-brand-6 text-white font-semibold shadow-[0_1px_2px_rgba(161,0,255,0.3)]'
+                  : 'bg-white border border-black/[0.08] text-ink-primary hover:bg-brand-6/[0.08] hover:text-brand-7',
+              )}
             >
               {item}
             </button>
@@ -101,10 +103,10 @@ export default function TablePagination({
           disabled={safePage >= totalPages}
           onClick={() => onPageChange(safePage + 1)}
           aria-label={t('common.pagination_next')}
-          className="inline-flex items-center gap-0.5 px-2 py-1 border rounded bg-white hover:bg-gray-100 disabled:opacity-40 disabled:pointer-events-none"
+          className="inline-flex items-center gap-0.5 h-7 px-2.5 rounded-lg border border-black/[0.08] bg-white text-ink-primary hover:bg-black/[0.03] transition-colors disabled:opacity-40 disabled:pointer-events-none"
         >
           <span>{t('common.pagination_next')}</span>
-          <ChevronRight size={14} />
+          <ChevronRight size={13} strokeWidth={1.75} />
         </button>
       </div>
     </div>

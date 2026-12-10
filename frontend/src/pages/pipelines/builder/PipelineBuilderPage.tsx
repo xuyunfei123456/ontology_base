@@ -209,8 +209,8 @@ export default function PipelineBuilderPage() {
 
   return (
     <ReactFlowProvider>
-      <div className="h-[calc(100vh-5rem)] flex flex-col -m-6">
-        <div className="flex items-center gap-3 px-4 py-2 bg-white border-b shrink-0">
+      <div className="flex-1 min-h-0 flex flex-col rounded-2xl overflow-hidden bg-white border border-black/[0.07] shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+        <div className="flex items-center gap-3 px-4 py-2.5 bg-white border-b border-black/[0.06] shrink-0">
           <button onClick={() => navigate(-1)} className="p-1.5 rounded hover:bg-gray-100 text-gray-500"><ArrowLeft size={16} /></button>
           <span className="font-semibold text-sm">{pipeline.name}</span>
           <span className={`text-xs px-1.5 py-0.5 rounded border ${pipeline.status === 'published' ? 'bg-green-50 text-green-600 border-green-200' : pipeline.status === 'failed' ? 'bg-red-50 text-red-600 border-red-200' : 'bg-gray-100 text-gray-600 border-gray-200'}`}>{pipeline.status}</span>
@@ -222,8 +222,8 @@ export default function PipelineBuilderPage() {
           <div className="flex-1" />
           <button onClick={saveDefinition} disabled={saving} className="flex items-center gap-1 px-3 py-1.5 text-xs border rounded-lg hover:bg-gray-50"><Save size={13} />{t('pipelineBuilder.save')}</button>
           <button onClick={handleValidate} className="flex items-center gap-1 px-3 py-1.5 text-xs border rounded-lg hover:bg-gray-50"><CheckCircle size={13} />{t('pipelineBuilder.validate')}</button>
-          <button onClick={handleRun} disabled={running} className="flex items-center gap-1 px-3 py-1.5 text-xs bg-gray-800 text-white rounded-lg hover:bg-black disabled:opacity-50">{running ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}{t('pipelineBuilder.run')}</button>
-          <button onClick={handlePublish} className="flex items-center gap-1 px-3 py-1.5 text-xs bg-black text-white rounded-lg hover:bg-gray-800">{t('pipelineBuilder.publish')}</button>
+          <button onClick={handleRun} disabled={running} className="flex items-center gap-1 px-3 py-1.5 text-xs bg-gray-800 text-white rounded-lg hover:bg-brand-6 disabled:opacity-50">{running ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}{t('pipelineBuilder.run')}</button>
+          <button onClick={handlePublish} className="flex items-center gap-1 px-3 py-1.5 text-xs bg-brand-6 text-white rounded-lg hover:bg-brand-5">{t('pipelineBuilder.publish')}</button>
         </div>
         {validation && !validation.valid && (<div className="bg-red-50 border-b border-red-200 px-4 py-2 shrink-0"><AlertTriangle size={12} className="inline mr-1 text-red-600" /><span className="text-xs text-red-600">{t('pipelineBuilder.validate_failed_prefix')}{validation.errors.map(e => e.message).join('; ')}</span></div>)}
         <div className="flex flex-1 overflow-hidden">
@@ -247,7 +247,7 @@ export default function PipelineBuilderPage() {
             </ReactFlow>
           </div>
           <div ref={inspectorRef} className="relative bg-white border-l overflow-y-auto shrink-0" style={{ width: inspectorWidth }}>
-            <div onMouseDown={handlePanelResizeStart} className="absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-400 active:bg-blue-500 transition-colors z-10 group"><div className="absolute left-0.5 top-1/2 -translate-y-1/2 w-0.5 h-8 bg-gray-300 rounded-full group-hover:bg-white" /></div>
+            <div onMouseDown={handlePanelResizeStart} className="absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-400 active:bg-brand-6 transition-colors z-10 group"><div className="absolute left-0.5 top-1/2 -translate-y-1/2 w-0.5 h-8 bg-gray-300 rounded-full group-hover:bg-white" /></div>
             {selectedNode ? (<NodeInspector nodeData={selectedNode} onUpdate={(data) => updateNodeData(selectedNode.id, data)} onClose={() => setSelectedNode(null)} pipelineId={pipelineId} />) : (<div className="p-4 text-center text-gray-400 text-xs mt-8">{t('pipelineBuilder.click_node_hint')}</div>)}
           </div>
         </div>
@@ -314,7 +314,7 @@ function NodeInspector({ nodeData, onUpdate, onClose, pipelineId }: { nodeData: 
       <div className="flex gap-2 mt-4">
         {editing ? (<>
           <button onClick={handleCancel} className="flex-1 px-3 py-2 border rounded-lg text-sm text-gray-600 hover:bg-gray-50">{t('common.cancel')}</button>
-          <button onClick={handleConfirm} className="flex-1 px-3 py-2 bg-black text-white rounded-lg text-sm hover:bg-gray-800">{t('common.confirm')}</button>
+          <button onClick={handleConfirm} className="flex-1 px-3 py-2 bg-brand-6 text-white rounded-lg text-sm hover:bg-brand-5">{t('common.confirm')}</button>
         </>) : (
           <button onClick={() => setEditing(true)} className="w-full flex items-center justify-center gap-1.5 px-3 py-2 border rounded-lg text-sm text-gray-700 hover:bg-gray-50"><Pencil size={13} />{t('common.edit')}</button>
         )}

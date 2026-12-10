@@ -69,7 +69,7 @@ export default function OAuthConsentPage() {
                 {t('oauth.deny')}
               </button>
               <button type="button" disabled={deciding} onClick={() => decide('allow')}
-                data-testid="oauth-allow" className="flex-1 bg-black text-white rounded-lg py-2 text-sm font-medium disabled:opacity-50">
+                data-testid="oauth-allow" className="flex-1 bg-brand-6 text-white rounded-lg py-2 text-sm font-medium disabled:opacity-50">
                 {t('oauth.allow')}
               </button>
             </div>

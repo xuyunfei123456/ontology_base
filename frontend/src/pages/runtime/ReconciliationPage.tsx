@@ -99,7 +99,7 @@ function ReconciliationContent({ reconciliationId }: { reconciliationId?: string
         )}
       </p>
       <button type="button" disabled={busy} onClick={() => void createRollback()}
-        data-testid="create-rollback-plan" className="px-3 py-1.5 text-xs bg-black text-white rounded disabled:opacity-40">
+        data-testid="create-rollback-plan" className="px-3 py-1.5 text-xs bg-brand-6 text-white rounded disabled:opacity-40">
         {t('runtime.reconciliation.create_rollback', 'Create rollback plan')}
       </button>
 

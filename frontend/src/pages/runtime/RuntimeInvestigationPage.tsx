@@ -121,7 +121,7 @@ export default function RuntimeInvestigationPage() {
         </label>
       </div>
       <button type="button" onClick={() => void runInvestigation()} disabled={loading}
-        data-testid="run-investigation" className="px-3 py-1.5 text-xs bg-black text-white rounded disabled:opacity-40">
+        data-testid="run-investigation" className="px-3 py-1.5 text-xs bg-brand-6 text-white rounded disabled:opacity-40">
         {t('runtime.investigate.run', 'Run investigation')}
       </button>
 

@@ -2,8 +2,10 @@ import React, { useState, useEffect, lazy, Suspense } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { ChevronLeft } from 'lucide-react'
 import { ontologyApi } from '@/api/ontologies'
 import StatusBadge from '@/components/StatusBadge'
+import { Button, Tabs, TabsList, TabsTrigger } from '@/components/ui'
 import InfoTab from './tabs/InfoTab'
 import FilesTab from './tabs/FilesTab'
 import EntitiesTab from './tabs/EntitiesTab'
@@ -13,10 +15,9 @@ import AuditTab from './tabs/AuditTab'
 import CuratedDatasetsTab from './tabs/CuratedDatasetsTab'
 import OntologyPublicationPanel from './OntologyPublicationPanel'
 
-
 const GraphTab = lazy(() => import('./tabs/GraphTabV2'))
 
-type Tab = 'info' | 'graph' | 'entities' | 'logic' | 'actions' | 'files' | 'extract' |  'audit' | 'curated'
+type Tab = 'info' | 'graph' | 'entities' | 'logic' | 'actions' | 'files' | 'extract' | 'audit' | 'curated'
 
 class GraphErrorBoundary extends React.Component<
   { children: React.ReactNode; fallbackLabel?: string; retryLabel?: string },
@@ -32,14 +33,17 @@ class GraphErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-8 text-center">
-          <p className="text-red-600 font-medium mb-2">{this.props.fallbackLabel || 'Chart failed to load'}</p>
-          <p className="text-red-400 text-sm font-mono">{this.state.error}</p>
-          <button
+        <div className="rounded-2xl bg-[#FF3B30]/[0.07] border border-[#FF3B30]/20 p-8 text-center">
+          <p className="text-[#D70015] font-medium mb-2">{this.props.fallbackLabel || 'Chart failed to load'}</p>
+          <p className="text-[#D70015]/80 text-sm font-mono">{this.state.error}</p>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => this.setState({ hasError: false, error: '' })}
-            className="mt-4 px-3 py-1.5 text-sm border border-red-300 text-red-500 rounded-lg hover:bg-red-100">
+            className="mt-4"
+          >
             {this.props.retryLabel || 'Retry'}
-          </button>
+          </Button>
         </div>
       )
     }
@@ -63,18 +67,14 @@ export default function OntologyDetailPage() {
   const qc = useQueryClient()
   const [localStatus, setLocalStatus] = useState<string | null>(null)
 
-  // tab edits mark the working copy dirty server-side — refetch the ontology
-  // once they settle so the "publish new version" button can appear
   const mutating = useIsMutating()
   useEffect(() => {
     if (mutating === 0) qc.invalidateQueries({ queryKey: ['ontology', id] })
   }, [mutating, qc, id])
 
-  if (isLoading) return <div className="p-6 text-gray-400">{t('common.loading')}</div>
-  if (!ontology) return <div className="p-6 text-red-500">Ontology not found</div>
+  if (isLoading) return <div className="p-6 text-ink-disabled text-sm">{t('common.loading')}</div>
+  if (!ontology) return <div className="p-6 text-[#D70015] text-sm">Ontology not found</div>
 
-  // lifecycle transitions update the header badge immediately and invalidate
-  // the list/overview cache so returning to the list shows the new status
   const status = localStatus ?? ontology.status
   const handleStatusChange = (next: string) => {
     setLocalStatus(next)
@@ -104,33 +104,53 @@ export default function OntologyDetailPage() {
   ]
 
   return (
-    <div>
-      <div className="flex items-center gap-4 mb-6">
-        <button onClick={() => navigate('/ontologies')} className="text-gray-500 hover:text-black text-sm">{t('ontology.back')}</button>
-        <h2 className="text-xl font-semibold">{ontology.name}</h2>
-        <StatusBadge status={status} />
-        <span className="text-gray-400 text-sm">{ontology.domain} · {ontology.version}</span>
-      </div>
-
-      <div className="mb-6">
-        <OntologyPublicationPanel ontologyId={id!} status={status} isDirty={!!ontology.is_dirty}
-          onStatusChange={handleStatusChange} onMutated={invalidateList} />
-      </div>
-
-      <div className="border-b mb-6">
-        <div className="flex gap-1">
-          {tabs.map(tab => (
-            <button key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === tab.key
-                  ? 'border-black text-black'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}>
-              {tab.label}
-            </button>
-          ))}
+    <div className="space-y-6">
+      {/* ── Apple Clean Detail Header ── */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-1.5 text-xs text-ink-secondary">
+          <button
+            type="button"
+            onClick={() => navigate('/ontologies')}
+            className="inline-flex items-center gap-0.5 hover:text-brand-7 transition-colors font-medium"
+          >
+            <ChevronLeft size={14} strokeWidth={1.75} />
+            <span>{t('ontology.back').replace(/^←\s*/, '')}</span>
+          </button>
+          <span className="text-ink-disabled">/</span>
+          <span className="font-mono text-[11px] text-ink-disabled">{ontology.id.slice(0, 8)}</span>
         </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-[26px] font-semibold tracking-tight text-ink-primary leading-tight">
+            {ontology.name}
+          </h2>
+          <StatusBadge status={status} />
+          <span className="text-xs font-mono text-ink-secondary px-2.5 py-0.5 rounded-full bg-black/[0.045]">
+            {ontology.domain} · {ontology.version}
+          </span>
+        </div>
+      </div>
+
+      {/* ── Publication Lifecycle Strip ── */}
+      <OntologyPublicationPanel
+        ontologyId={id!}
+        status={status}
+        isDirty={!!ontology.is_dirty}
+        onStatusChange={handleStatusChange}
+        onMutated={invalidateList}
+      />
+
+      {/* ── Apple Segmented Tabs (Radix UI Tabs) ── */}
+      <div className="overflow-x-auto">
+        <Tabs value={activeTab} onValueChange={v => setActiveTab(v as Tab)}>
+          <TabsList>
+            {tabs.map(tab => (
+              <TabsTrigger key={tab.key} value={tab.key}>
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
 
       <div>
@@ -139,7 +159,7 @@ export default function OntologyDetailPage() {
         {activeTab === 'curated' && <CuratedDatasetsTab ontologyId={id!} />}
         {activeTab === 'graph' && (
           <GraphErrorBoundary fallbackLabel={t('ontology.graph_render_failed')} retryLabel={t('common.retry')}>
-            <Suspense fallback={<div className="text-gray-400 py-8 text-center">{t('common.loading')}</div>}>
+            <Suspense fallback={<div className="text-ink-disabled py-8 text-center text-sm">{t('common.loading')}</div>}>
               <GraphTab ontologyId={id!} />
             </Suspense>
           </GraphErrorBoundary>

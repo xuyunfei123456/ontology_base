@@ -94,7 +94,7 @@ export default function LogicTab({ ontologyId }: { ontologyId: string }) {
         </div>
         <button
           onClick={() => { setShowCreate(true); reset() }}
-          className="flex items-center gap-2 px-3 py-2 bg-black text-white rounded-lg text-sm"
+          className="flex items-center gap-2 px-3 py-2 bg-brand-6 text-white rounded-lg text-sm"
         >
           <Plus size={14} /> {t('logic.add')}
         </button>
@@ -140,7 +140,7 @@ export default function LogicTab({ ontologyId }: { ontologyId: string }) {
                       <td className="px-4 py-3">
                         <div className="flex gap-1 flex-wrap">
                           {linkedEntities.map((e: string) => (
-                            <span key={e} className="text-xs bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded">{e}</span>
+                            <span key={e} className="text-xs bg-brand-1 text-brand-7 px-1.5 py-0.5 rounded">{e}</span>
                           ))}
                         </div>
                       </td>
@@ -162,7 +162,7 @@ export default function LogicTab({ ontologyId }: { ontologyId: string }) {
                           <button
                             onClick={() => navigate(`/ontologies/${ontologyId}/logic/${r.id}`)}
                             title={t('common.edit')}
-                            className="p-1.5 rounded text-blue-600 hover:bg-blue-50"
+                            className="p-1.5 rounded text-brand-7 hover:bg-brand-1"
                           >
                             <Pencil size={14} />
                           </button>
@@ -193,7 +193,7 @@ export default function LogicTab({ ontologyId }: { ontologyId: string }) {
       </div>
 
       {showCreate && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-[#14141A]/45 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg shadow-lg p-6 w-96">
             <h3 className="font-semibold mb-4">{t('logic.add')}</h3>
             <form onSubmit={handleSubmit(payload => createMut.mutate(payload))} className="space-y-3">
@@ -207,7 +207,7 @@ export default function LogicTab({ ontologyId }: { ontologyId: string }) {
               <input {...register('confidence', { valueAsNumber: true })} type="number" step="0.01" min="0" max="1" placeholder={t('entities.ph_confidence')} className="w-full border rounded-lg px-3 py-2 text-sm" />
               <div className="flex justify-end gap-3 pt-2">
                 <button type="button" onClick={() => { setShowCreate(false); reset() }} className="px-4 py-2 border rounded-lg text-sm">{t('common.cancel')}</button>
-                <button type="submit" className="px-4 py-2 bg-black text-white rounded-lg text-sm">{t('common.save')}</button>
+                <button type="submit" className="px-4 py-2 bg-brand-6 text-white rounded-lg text-sm">{t('common.save')}</button>
               </div>
             </form>
           </div>

@@ -60,7 +60,7 @@ export default function ToolConnectionsPage() {
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xl font-semibold">{t('toolConnections.title')}</h2>
         <button type="button" onClick={() => setShowCreateProvider(true)}
-          className="flex items-center gap-2 bg-black text-white px-4 py-2 rounded-lg text-sm" data-testid="create-provider-button">
+          className="flex items-center gap-2 bg-brand-6 text-white px-4 py-2 rounded-lg text-sm" data-testid="create-provider-button">
           <Plus size={14} /> {t('toolConnections.create_provider')}
         </button>
       </div>
@@ -87,7 +87,7 @@ export default function ToolConnectionsPage() {
       </div>
 
       {showCreateProvider && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={() => setShowCreateProvider(false)}>
+        <div className="fixed inset-0 bg-[#14141A]/45 flex items-center justify-center z-50" onClick={() => setShowCreateProvider(false)}>
           <div className="bg-white rounded-lg shadow-lg p-6 w-[420px]" onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-4">
               <h3 className="font-semibold">{t('toolConnections.create_provider')}</h3>
@@ -107,7 +107,7 @@ export default function ToolConnectionsPage() {
               </div>
               <div className="flex justify-end gap-3 pt-2">
                 <button type="button" onClick={() => setShowCreateProvider(false)} className="px-4 py-2 border rounded-lg text-sm">{t('toolConnections.cancel')}</button>
-                <button type="submit" disabled={createProviderMut.isPending} className="flex items-center gap-1.5 px-4 py-2 bg-black text-white rounded-lg text-sm disabled:opacity-50" data-testid="submit-create-provider">
+                <button type="submit" disabled={createProviderMut.isPending} className="flex items-center gap-1.5 px-4 py-2 bg-brand-6 text-white rounded-lg text-sm disabled:opacity-50" data-testid="submit-create-provider">
                   {createProviderMut.isPending && <Loader2 size={13} className="animate-spin" />}{t('toolConnections.save')}
                 </button>
               </div>
@@ -443,7 +443,7 @@ function ConnectionRow({ connection, providerKind }: { connection: ToolConnectio
           <button type="button" disabled={renameMut.isPending || !nameDraft.trim()}
             onClick={() => renameMut.mutate(nameDraft)}
             data-testid={`save-rename-connection-${connection.id}`}
-            className="px-2 py-0.5 bg-black text-white rounded disabled:opacity-50">
+            className="px-2 py-0.5 bg-brand-6 text-white rounded disabled:opacity-50">
             {t('toolConnections.save')}
           </button>
           <button type="button" onClick={() => setEditingName(false)} className="px-2 py-0.5 border rounded">
@@ -474,7 +474,7 @@ function ConnectionRow({ connection, providerKind }: { connection: ToolConnectio
                   the full generic set for those kinds is what made this form confusing. */}
               <ConnectionVersionFields providerKind={providerKind} register={register}
                 setValue={(name, value) => setValue(name, value)} />
-              <button type="submit" disabled={createVersionMut.isPending} className="px-3 py-1 bg-black text-white rounded disabled:opacity-50" data-testid="submit-create-version">
+              <button type="submit" disabled={createVersionMut.isPending} className="px-3 py-1 bg-brand-6 text-white rounded disabled:opacity-50" data-testid="submit-create-version">
                 {t('toolConnections.save')}
               </button>
             </form>
@@ -499,7 +499,7 @@ function ConnectionRow({ connection, providerKind }: { connection: ToolConnectio
                         {t(`toolConnections.health_${v.health_status}`)}
                       </span>
                       {connection.active_version_id === v.id && (
-                        <span className="ml-1 bg-black text-white px-1.5 py-0.5 rounded text-[10px]">{t('toolConnections.activated')}</span>
+                        <span className="ml-1 bg-brand-6 text-white px-1.5 py-0.5 rounded text-[10px]">{t('toolConnections.activated')}</span>
                       )}
                     </span>
                     <span className="flex gap-1">
@@ -516,7 +516,7 @@ function ConnectionRow({ connection, providerKind }: { connection: ToolConnectio
                             {t('toolConnections.edit_version')}
                           </button>
                           <button type="button" onClick={() => setApprovingVersion(v)}
-                            className="px-2 py-0.5 border rounded hover:bg-gray-50 text-blue-600" data-testid={`approve-version-${v.id}`}>
+                            className="px-2 py-0.5 border rounded hover:bg-gray-50 text-brand-7" data-testid={`approve-version-${v.id}`}>
                             {t('toolConnections.approve')}
                           </button>
                           <button type="button"
@@ -562,7 +562,7 @@ function ConnectionRow({ connection, providerKind }: { connection: ToolConnectio
                         setValue={(name, value) => editForm.setValue(name, value)}
                         credentialHint={t('toolConnections.credential_reference_edit_hint')} />
                       <button type="submit" disabled={updateVersionMut.isPending}
-                        className="px-3 py-1 bg-black text-white rounded disabled:opacity-50" data-testid={`submit-edit-version-${v.id}`}>
+                        className="px-3 py-1 bg-brand-6 text-white rounded disabled:opacity-50" data-testid={`submit-edit-version-${v.id}`}>
                         {t('toolConnections.save_changes')}
                       </button>
                     </form>
@@ -577,7 +577,7 @@ function ConnectionRow({ connection, providerKind }: { connection: ToolConnectio
                       <textarea {...registerToken('scope_str')} rows={2}
                         placeholder={t('toolConnections.mcp_scope_placeholder')} className="w-full border rounded px-2 py-1 font-mono" />
                       <button type="submit" disabled={issueTokenMut.isPending}
-                        className="px-3 py-1 bg-black text-white rounded disabled:opacity-50" data-testid={`submit-issue-token-${v.id}`}>
+                        className="px-3 py-1 bg-brand-6 text-white rounded disabled:opacity-50" data-testid={`submit-issue-token-${v.id}`}>
                         {t('toolConnections.save')}
                       </button>
                     </form>
@@ -611,7 +611,7 @@ function VersionApprovalDialog({
 }) {
   const { t } = useTranslation()
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={onCancel}>
+    <div className="fixed inset-0 bg-[#14141A]/45 flex items-center justify-center z-50" onClick={onCancel}>
       <div className="bg-white rounded-lg shadow-lg p-6 w-[480px]" onClick={e => e.stopPropagation()} data-testid="approve-version-dialog">
         <h3 className="font-semibold mb-2">{t('toolConnections.approve_confirm_title')}</h3>
         <p className="text-sm text-gray-500 mb-3">{t('toolConnections.approve_confirm_body')}</p>
@@ -625,7 +625,7 @@ function VersionApprovalDialog({
         <div className="flex justify-end gap-3">
           <button type="button" onClick={onCancel} className="px-4 py-2 border rounded-lg text-sm">{t('toolConnections.cancel')}</button>
           <button type="button" onClick={onConfirm} disabled={isPending}
-            className="px-4 py-2 bg-black text-white rounded-lg text-sm disabled:opacity-50" data-testid="confirm-approve-version">
+            className="px-4 py-2 bg-brand-6 text-white rounded-lg text-sm disabled:opacity-50" data-testid="confirm-approve-version">
             {t('toolConnections.confirm')}
           </button>
         </div>
@@ -671,7 +671,7 @@ function SkillsSection() {
         <form onSubmit={handleSubmit(d => createPackageMut.mutate(d))} className="flex gap-2 mb-3">
           <input {...register('name', { required: true })} placeholder={t('toolConnections.skill_package_name')}
             className="border rounded-lg px-3 py-1.5 text-sm flex-1" data-testid="skill-package-name-input" />
-          <button type="submit" disabled={createPackageMut.isPending} className="px-4 py-1.5 bg-black text-white rounded-lg text-sm disabled:opacity-50" data-testid="submit-create-skill-package">
+          <button type="submit" disabled={createPackageMut.isPending} className="px-4 py-1.5 bg-brand-6 text-white rounded-lg text-sm disabled:opacity-50" data-testid="submit-create-skill-package">
             {t('toolConnections.save')}
           </button>
         </form>
@@ -774,7 +774,7 @@ function SkillPackageCard({ packageId, packageName }: { packageId: string; packa
           <button type="button" disabled={renameMut.isPending || !nameDraft.trim()}
             onClick={() => renameMut.mutate(nameDraft)}
             data-testid={`save-rename-skill-package-${packageId}`}
-            className="px-2 py-0.5 text-xs bg-black text-white rounded disabled:opacity-50">
+            className="px-2 py-0.5 text-xs bg-brand-6 text-white rounded disabled:opacity-50">
             {t('toolConnections.save')}
           </button>
           <button type="button" onClick={() => setEditingName(false)} className="px-2 py-0.5 text-xs border rounded">
@@ -805,7 +805,7 @@ function SkillPackageCard({ packageId, packageName }: { packageId: string; packa
                 onChange={e => setUploadFile(e.target.files?.[0] ?? null)} className="text-xs" />
               <button type="button" disabled={!uploadFile || uploadVersionMut.isPending}
                 onClick={() => uploadFile && uploadVersionMut.mutate(uploadFile)}
-                className="px-3 py-1 bg-black text-white rounded disabled:opacity-50" data-testid="submit-upload-skill-version">
+                className="px-3 py-1 bg-brand-6 text-white rounded disabled:opacity-50" data-testid="submit-upload-skill-version">
                 {t('toolConnections.upload')}
               </button>
               {uploadResult && (
@@ -821,7 +821,7 @@ function SkillPackageCard({ packageId, packageName }: { packageId: string; packa
                 placeholder={t('toolConnections.skill_manifest')} className="w-full border rounded px-2 py-1 font-mono" data-testid="skill-manifest-input" />
               <textarea {...register('signatures_json', { required: true })} rows={3}
                 placeholder={t('toolConnections.skill_signatures')} className="w-full border rounded px-2 py-1 font-mono" data-testid="skill-signatures-input" />
-              <button type="submit" disabled={createVersionMut.isPending} className="px-3 py-1 bg-black text-white rounded disabled:opacity-50" data-testid="submit-create-skill-version">
+              <button type="submit" disabled={createVersionMut.isPending} className="px-3 py-1 bg-brand-6 text-white rounded disabled:opacity-50" data-testid="submit-create-skill-version">
                 {t('toolConnections.save')}
               </button>
             </form>
@@ -842,7 +842,7 @@ function SkillPackageCard({ packageId, packageName }: { packageId: string; packa
                   </span>
                   {v.approval_status === 'pending' && (
                     <button type="button" onClick={() => setApprovingVersion(v)}
-                      className="px-2 py-0.5 border rounded hover:bg-gray-50 text-blue-600" data-testid={`approve-skill-version-${v.id}`}>
+                      className="px-2 py-0.5 border rounded hover:bg-gray-50 text-brand-7" data-testid={`approve-skill-version-${v.id}`}>
                       {t('toolConnections.approve')}
                     </button>
                   )}
@@ -853,7 +853,7 @@ function SkillPackageCard({ packageId, packageName }: { packageId: string; packa
         </div>
       )}
       {approvingVersion && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={() => setApprovingVersion(null)}>
+        <div className="fixed inset-0 bg-[#14141A]/45 flex items-center justify-center z-50" onClick={() => setApprovingVersion(null)}>
           <div className="bg-white rounded-lg shadow-lg p-6 w-[480px]" onClick={e => e.stopPropagation()} data-testid="approve-skill-version-dialog">
             <h3 className="font-semibold mb-2">{t('toolConnections.approve_confirm_title')}</h3>
             <p className="text-sm text-gray-500 mb-3">{t('toolConnections.skill_approve_confirm_body')}</p>
@@ -861,7 +861,7 @@ function SkillPackageCard({ packageId, packageName }: { packageId: string; packa
             <div className="flex justify-end gap-3">
               <button type="button" onClick={() => setApprovingVersion(null)} className="px-4 py-2 border rounded-lg text-sm">{t('toolConnections.cancel')}</button>
               <button type="button" onClick={() => approveMut.mutate(approvingVersion.id)} disabled={approveMut.isPending}
-                className="px-4 py-2 bg-black text-white rounded-lg text-sm disabled:opacity-50" data-testid="confirm-approve-skill-version">
+                className="px-4 py-2 bg-brand-6 text-white rounded-lg text-sm disabled:opacity-50" data-testid="confirm-approve-skill-version">
                 {t('toolConnections.confirm')}
               </button>
             </div>

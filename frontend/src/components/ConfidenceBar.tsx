@@ -1,12 +1,12 @@
 export default function ConfidenceBar({ value }: { value: number }) {
   const pct = Math.round(value * 100)
-  const color = value >= 0.9 ? 'bg-green-500' : value >= 0.7 ? 'bg-yellow-500' : 'bg-red-400'
+  const color = value >= 0.9 ? 'bg-[#15803D]' : value >= 0.7 ? 'bg-brand-6' : 'bg-[#DC2626]'
   return (
-    <div className="flex items-center gap-2">
-      <div className="flex-1 bg-gray-100 rounded-full h-1.5">
-        <div className={`h-1.5 rounded-full ${color}`} style={{ width: `${pct}%` }} />
+    <div className="flex items-center gap-2.5">
+      <div className="flex-1 bg-surface-divider h-1.5 overflow-hidden">
+        <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
       </div>
-      <span className="text-xs text-gray-500 w-8">{pct}%</span>
+      <span className="text-xs font-mono tabular-nums text-right text-ink-primary font-medium w-9">{pct}%</span>
     </div>
   )
 }

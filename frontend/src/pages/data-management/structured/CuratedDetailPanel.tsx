@@ -168,7 +168,7 @@ export default function CuratedDetailPanel({
     <>
       {/* Full-screen modal overlay */}
       <div
-        className="fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-6"
+        className="fixed inset-0 bg-[#14141A]/45 z-40 flex items-center justify-center p-6"
         onClick={onClose}
       >
         {/* Modal window */}
@@ -280,7 +280,7 @@ export default function CuratedDetailPanel({
                     </thead>
                     <tbody>
                       {rows.map((row, rowIdx) => (
-                        <tr key={rowIdx} className="border-b hover:bg-blue-50/30 transition-colors">
+                        <tr key={rowIdx} className="border-b hover:bg-brand-1/30 transition-colors">
                           <td className="px-4 py-2 text-gray-300 tabular-nums select-none">{rowIdx + 1}</td>
                           {cols.map(col => {
                             const key: CellKey = `${rowIdx}::${col}`
@@ -303,7 +303,7 @@ export default function CuratedDetailPanel({
                                       if (e.key === 'Enter') commitEdit(rowIdx, col, e.currentTarget.value)
                                       if (e.key === 'Escape') setEditingCell(null)
                                     }}
-                                    className="w-full border border-blue-400 rounded px-1.5 py-0.5 outline-none bg-white text-xs min-w-[80px]"
+                                    className="w-full border border-brand-5 rounded px-1.5 py-0.5 outline-none bg-white text-xs min-w-[80px]"
                                     onClick={e => e.stopPropagation()}
                                   />
                                 ) : (

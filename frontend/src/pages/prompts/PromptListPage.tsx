@@ -52,7 +52,7 @@ export default function PromptListPage() {
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-xl font-semibold">{t('prompt.title')}</h2>
         <button onClick={() => navigate('/prompts/create')}
-          className="bg-black text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-800">
+          className="bg-brand-6 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-brand-5">
           {t('prompt.create')}
         </button>
       </div>
@@ -63,13 +63,13 @@ export default function PromptListPage() {
           <label className="text-xs text-gray-500">ID</label>
           <input value={idFilter} onChange={e => setIdFilter(e.target.value)}
             placeholder={t('prompt.search_id')}
-            className="border rounded-lg px-3 py-2 text-sm w-44 focus:outline-none focus:ring-2 focus:ring-black" />
+            className="border rounded-lg px-3 py-2 text-sm w-44 focus:outline-none focus:ring-2 focus:ring-brand-6/30 focus:border-brand-6" />
         </div>
         <div className="flex flex-col gap-1">
           <label className="text-xs text-gray-500">{t('prompt.name')}</label>
           <input value={nameFilter} onChange={e => setNameFilter(e.target.value)}
             placeholder={t('prompt.search_name')}
-            className="border rounded-lg px-3 py-2 text-sm w-44 focus:outline-none focus:ring-2 focus:ring-black" />
+            className="border rounded-lg px-3 py-2 text-sm w-44 focus:outline-none focus:ring-2 focus:ring-brand-6/30 focus:border-brand-6" />
         </div>
         <div className="flex flex-col gap-1">
           <label className="text-xs text-gray-500">{t('prompt.domain')}</label>
@@ -82,12 +82,12 @@ export default function PromptListPage() {
         <div className="flex flex-col gap-1">
           <label className="text-xs text-gray-500">{t('prompt.date_from')}</label>
           <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
-            className="border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+            className="border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-6/30 focus:border-brand-6" />
         </div>
         <div className="flex flex-col gap-1">
           <label className="text-xs text-gray-500">{t('prompt.date_to')}</label>
           <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)}
-            className="border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+            className="border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-6/30 focus:border-brand-6" />
         </div>
         {hasFilters && (
           <button onClick={() => { setIdFilter(''); setNameFilter(''); setDomainFilter(''); setDateFrom(''); setDateTo('') }}
@@ -122,7 +122,7 @@ export default function PromptListPage() {
                 <td className="px-4 py-3 text-gray-500">{p.version}</td>
                 <td className="px-4 py-3 text-gray-500 text-xs">{new Date(p.created_at).toLocaleDateString()}</td>
                 <td className="px-4 py-3 space-x-3">
-                  <button onClick={() => navigate(`/prompts/${p.id}`)} className="text-blue-600 hover:underline text-xs">{t('prompt.view_edit')}</button>
+                  <button onClick={() => navigate(`/prompts/${p.id}`)} className="text-brand-7 hover:underline text-xs">{t('prompt.view_edit')}</button>
                   <button onClick={() => setDeleteTarget(p)} className="text-red-600 hover:underline text-xs">{t('prompt.delete')}</button>
                 </td>
               </tr>

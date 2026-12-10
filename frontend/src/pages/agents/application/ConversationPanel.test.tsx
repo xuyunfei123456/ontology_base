@@ -77,14 +77,14 @@ describe('P4A-CONVERSATION', () => {
     expect(screen.queryByText('**加粗**')).toBeNull()
   })
 
-  it('gives the user bubble the blue fill, and keeps user text un-rendered as Markdown', () => {
+  it('gives the user bubble the brand fill, and keeps user text un-rendered as Markdown', () => {
     const messages: AgentMessage[] = [{
       id: 'm-5', session_id: 's-1', turn_id: 't-1', role: 'user',
       ordinal: 1, content: '**not bold**',
     }]
     renderPanel(messages)
     const bubble = screen.getByText('**not bold**')
-    expect(bubble.className).toContain('bg-blue-600')
+    expect(bubble.className).toContain('bg-brand-6')
   })
 
   it('shows the model\'s answer live while thinking, polling the answer-stream endpoint', async () => {

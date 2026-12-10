@@ -67,7 +67,7 @@ function StepIndicator({ current, t }: { current: 0 | 1 | 2; t: (key: string) =>
       {labels.map((s, i) => (
         <div key={s} className="flex items-center gap-1.5">
           <span className={`w-5 h-5 rounded-full flex items-center justify-center font-medium
-            ${i < current ? 'bg-green-500 text-white' : i === current ? 'bg-black text-white' : 'bg-gray-100 text-gray-400'}`}>
+            ${i < current ? 'bg-green-500 text-white' : i === current ? 'bg-brand-6 text-white' : 'bg-gray-100 text-gray-400'}`}>
             {i + 1}
           </span>
           <span className={i === current ? 'text-black' : 'text-gray-400'}>{s}</span>
@@ -298,13 +298,13 @@ export default function OntologyCreateWizard() {
   if (step === 'select_mode') return (
     <div>
       <button onClick={() => navigate('/ontologies')} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-black mb-6">
-        <ArrowLeft size={14} /> {t('ontology.back')}
+        <ArrowLeft size={14} strokeWidth={1.75} /> {t('ontology.back').replace(/^←\s*/, '')}
       </button>
       <h2 className="text-xl font-semibold mb-2">{t('wizard.title_new')}</h2>
       <p className="text-sm text-gray-500 mb-8">{t('wizard.subtitle_select_mode')}</p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl">
         <button onClick={() => { setMode('simple_llm'); setStep('fill_info') }}
-          className="group text-left p-6 rounded-xl border-2 transition-all hover:border-black hover:shadow-md border-gray-200">
+          className="group text-left p-6 rounded-xl border-2 transition-all hover:border-brand-6 hover:shadow-md border-gray-200">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center"><Zap size={20} className="text-amber-600" /></div>
             <span className="font-semibold">{t('wizard.mode_simple_title')}</span>
@@ -314,9 +314,9 @@ export default function OntologyCreateWizard() {
           <div className="mt-4 flex items-center gap-1 text-sm font-medium text-black">{t('wizard.select_this_mode')} <ArrowRight size={14} /></div>
         </button>
         <button onClick={() => { setMode('pipeline_mapping'); setStep('fill_info') }}
-          className="group text-left p-6 rounded-xl border-2 transition-all hover:border-black hover:shadow-md border-gray-200">
+          className="group text-left p-6 rounded-xl border-2 transition-all hover:border-brand-6 hover:shadow-md border-gray-200">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center"><GitBranch size={20} className="text-blue-600" /></div>
+            <div className="w-10 h-10 bg-[#EDE9FE] rounded-lg flex items-center justify-center"><GitBranch size={20} className="text-brand-7" /></div>
             <span className="font-semibold">Pipeline Mapping</span>
           </div>
           <p className="text-sm text-gray-600 mb-4">{t('wizard.mode_pipeline_desc')}</p>
@@ -355,7 +355,7 @@ export default function OntologyCreateWizard() {
         <div className="flex justify-between pt-2">
           <button onClick={() => setStep('select_mode')} className="px-4 py-2 border rounded-lg text-sm text-gray-600 hover:bg-gray-50">{t('wizard.prev_step')}</button>
           <button onClick={() => createMut.mutate()} disabled={!name || createMut.isPending}
-            className="px-5 py-2 bg-black text-white rounded-lg text-sm disabled:opacity-40 flex items-center gap-2">
+            className="px-5 py-2 bg-brand-6 text-white rounded-lg text-sm disabled:opacity-40 flex items-center gap-2">
             {createMut.isPending && <Loader2 size={14} className="animate-spin" />}
             {mode === 'pipeline_mapping' ? t('wizard.next_step') : t('wizard.create_ontology')}
           </button>
@@ -385,7 +385,7 @@ export default function OntologyCreateWizard() {
             )}
             <button
               onClick={() => setStep('approve_data')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-black text-white text-sm rounded-lg hover:bg-gray-800"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-6 text-white text-sm rounded-lg hover:bg-brand-5"
             >
               <CheckCircle size={14} /> {t('wizard.go_approve')}
             </button>
@@ -398,7 +398,7 @@ export default function OntologyCreateWizard() {
               {pendingRows.length > 0 && (
                 <button
                   onClick={() => setStep('approve_data')}
-                  className="flex items-center gap-1.5 text-xs text-blue-600 hover:text-blue-800 border border-blue-200 rounded-lg px-2.5 py-1 hover:bg-blue-50"
+                  className="flex items-center gap-1.5 text-xs text-brand-7 hover:text-brand-6 border border-brand-6/25 rounded-lg px-2.5 py-1 hover:bg-brand-1"
                 >
                   <Clock size={12} /> {t('wizard.pending_go_approve', { count: pendingRows.length })}
                 </button>
@@ -451,7 +451,7 @@ export default function OntologyCreateWizard() {
                         <tr
                           key={`${row.curatedId}-${idx}`}
                           onClick={() => toggleDataset(row.curatedId)}
-                          className={`cursor-pointer transition-colors ${selected ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
+                          className={`cursor-pointer transition-colors ${selected ? 'bg-brand-1' : 'hover:bg-gray-50'}`}
                         >
                           <td className="px-3 py-2.5 text-center">
                             {selected
@@ -484,7 +484,7 @@ export default function OntologyCreateWizard() {
           <button
             onClick={handleGetSuggestions}
             disabled={selectedDatasetIds.size === 0 || suggestionsLoading}
-            className="px-5 py-2 bg-black text-white rounded-lg text-sm disabled:opacity-40 flex items-center gap-2"
+            className="px-5 py-2 bg-brand-6 text-white rounded-lg text-sm disabled:opacity-40 flex items-center gap-2"
           >
             {suggestionsLoading && <Loader2 size={14} className="animate-spin" />}
             {t('wizard.next_mapping_config')}
@@ -511,7 +511,7 @@ export default function OntologyCreateWizard() {
         <div className="bg-white border rounded-xl p-10 text-center text-gray-400">
           <p className="text-sm">{t('wizard.no_structured_data')}</p>
           <p className="text-xs mt-1">{t('wizard.no_structured_hint')}</p>
-          <button onClick={() => navigate('/data/pipelines')} className="text-xs text-blue-600 hover:underline mt-3 inline-block">{t('wizard.go_to_pipelines')}</button>
+          <button onClick={() => navigate('/data/pipelines')} className="text-xs text-brand-7 hover:underline mt-3 inline-block">{t('wizard.go_to_pipelines')}</button>
         </div>
       ) : (
         <div className="bg-white border rounded-xl overflow-hidden">
@@ -567,7 +567,7 @@ export default function OntologyCreateWizard() {
       <div className="mt-4 flex justify-end">
         <button
           onClick={() => { loadDatasets(); setStep('select_datasets') }}
-          className="px-5 py-2 bg-black text-white rounded-lg text-sm flex items-center gap-2"
+          className="px-5 py-2 bg-brand-6 text-white rounded-lg text-sm flex items-center gap-2"
         >
           <ArrowLeft size={14} /> {t('wizard.back_to_select_datasets')}
         </button>
@@ -613,9 +613,9 @@ export default function OntologyCreateWizard() {
                 </div>
               )}
               <div className="border-t pt-3 mt-3 grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
-                <div className="bg-blue-50 border border-blue-100 rounded-lg p-2">
-                  <p className="font-medium text-blue-700">{t('wizard.link_type_title')}</p>
-                  <p className="text-blue-600 mt-1">{t('wizard.link_type_desc')}</p>
+                <div className="bg-brand-1 border border-blue-100 rounded-lg p-2">
+                  <p className="font-medium text-brand-7">{t('wizard.link_type_title')}</p>
+                  <p className="text-brand-7 mt-1">{t('wizard.link_type_desc')}</p>
                 </div>
                 <div className="bg-amber-50 border border-amber-100 rounded-lg p-2">
                   <p className="font-medium text-amber-700">{t('wizard.logic_discovery_title')}</p>
@@ -633,7 +633,7 @@ export default function OntologyCreateWizard() {
           <button onClick={() => setStep('select_datasets')} className="px-4 py-2 border rounded-lg text-sm text-gray-600 hover:bg-gray-50">
             <ArrowLeft size={14} className="inline mr-1" /> {t('wizard.prev_step')}
           </button>
-          <button onClick={handleStartBuild} className="px-6 py-2 bg-black text-white rounded-lg text-sm flex items-center gap-2 hover:bg-gray-800">
+          <button onClick={handleStartBuild} className="px-6 py-2 bg-brand-6 text-white rounded-lg text-sm flex items-center gap-2 hover:bg-brand-5">
             <Zap size={14} /> {t('wizard.start_build')}
           </button>
         </div>
@@ -650,7 +650,7 @@ export default function OntologyCreateWizard() {
         <div className="mb-6">
           <div className="flex justify-between text-xs text-gray-500 mb-1"><span>{t('wizard.progress_label')}</span><span>{pct}%</span></div>
           <div className="w-full bg-gray-100 rounded-full h-2.5">
-            <div className="bg-black h-2.5 rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
+            <div className="bg-brand-6 h-2.5 rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
           </div>
         </div>
         <div className="space-y-2">
@@ -659,16 +659,16 @@ export default function OntologyCreateWizard() {
             return (
               <div key={phase.key} className={`flex items-center gap-3 p-3.5 rounded-xl border transition-colors
                 ${st === 'done' ? 'bg-green-50 border-green-200' :
-                  st === 'running' ? 'bg-blue-50 border-blue-200' :
+                  st === 'running' ? 'bg-brand-1 border-brand-6/25' :
                   st === 'failed' ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-100 text-gray-400'}`}>
                 <div className="w-7 h-7 rounded-full flex items-center justify-center text-sm">
                   {st === 'done' ? <CheckCircle size={18} className="text-green-500" /> :
-                   st === 'running' ? <Loader2 size={16} className="text-blue-500 animate-spin" /> :
+                   st === 'running' ? <Loader2 size={16} className="text-brand-6 animate-spin" /> :
                    st === 'failed' ? <XCircle size={16} className="text-red-500" /> :
                    <span className="text-gray-300 text-xs">{phase.icon}</span>}
                 </div>
                 <div className="flex-1">
-                  <p className={`text-sm font-medium ${st === 'done' ? 'text-green-700' : st === 'running' ? 'text-blue-700' : ''}`}>{t(phase.labelKey)}</p>
+                  <p className={`text-sm font-medium ${st === 'done' ? 'text-green-700' : st === 'running' ? 'text-brand-7' : ''}`}>{t(phase.labelKey)}</p>
                   <p className="text-xs text-gray-400">{st === 'done' ? t('wizard.phase_done') : st === 'running' ? t('wizard.phase_running') : st === 'failed' ? t('wizard.phase_failed') : t('wizard.phase_pending')}</p>
                 </div>
                 {st === 'done' && <span className="text-green-500 text-xs">✅</span>}
@@ -680,7 +680,7 @@ export default function OntologyCreateWizard() {
         {buildError && (
           <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
             <p className="text-xs text-red-600">{buildError}</p>
-            <button onClick={() => navigate(`/ontologies/${createdOntologyId}`)} className="text-xs text-blue-600 hover:underline mt-2">{t('wizard.view_ontology')}</button>
+            <button onClick={() => navigate(`/ontologies/${createdOntologyId}`)} className="text-xs text-brand-7 hover:underline mt-2">{t('wizard.view_ontology')}</button>
           </div>
         )}
 
@@ -700,7 +700,7 @@ export default function OntologyCreateWizard() {
             )}
             <button
               onClick={() => navigate(`/ontologies/${createdOntologyId}`)}
-              className="w-full px-4 py-2.5 bg-black text-white rounded-lg text-sm font-medium hover:bg-gray-800 flex items-center justify-center gap-2"
+              className="w-full px-4 py-2.5 bg-brand-6 text-white rounded-lg text-sm font-medium hover:bg-brand-5 flex items-center justify-center gap-2"
             >
               {t('wizard.go_to_detail')} <ArrowRight size={14} />
             </button>

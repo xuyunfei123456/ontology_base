@@ -29,21 +29,21 @@ interface IntegrationStatus {
 type QueryMode = 'natural' | 'cypher'
 
 const TYPE_COLORS: Record<string, string> = {
-  Supplier: '#2563eb', supplier: '#2563eb', SupplierDatabase: '#2563eb', 供应商: '#2563eb',
-  Product: '#059669', product: '#059669', 产品: '#059669',
-  Material: '#d97706', material: '#d97706', InventoryTransactions: '#f59e0b', 物料: '#d97706',
-  Organization: '#7c3aed', organization: '#7c3aed', 组织: '#7c3aed',
-  Order: '#dc2626', order: '#dc2626', SupplierOrders: '#dc2626', 订单: '#dc2626',
-  Customer: '#0891b2', customer: '#0891b2', 客户: '#0891b2',
-  Process: '#db2777', process: '#db2777', LogisticsPerformance: '#db2777', 流程: '#db2777',
-  Document: '#ea580c', document: '#ea580c', ProcurementPolicy: '#7c3aed', SupplyChainReview: '#14b8a6', SupplyChainStrategy: '#65a30d', WarehouseManagement: '#64748b', 文档: '#ea580c',
-  Disease: '#ef4444', 疾病: '#ef4444',
-  Drug: '#10b981', 药物: '#10b981',
+  Supplier: '#A100FF', supplier: '#A100FF', SupplierDatabase: '#A100FF', 供应商: '#A100FF',
+  Product: '#460073', product: '#460073', 产品: '#460073',
+  Material: '#B45309', material: '#B45309', InventoryTransactions: '#B45309', 物料: '#B45309',
+  Organization: '#7500C0', organization: '#7500C0', 组织: '#7500C0',
+  Order: '#DC2626', order: '#DC2626', SupplierOrders: '#DC2626', 订单: '#DC2626',
+  Customer: '#5F1A91', customer: '#5F1A91', 客户: '#5F1A91',
+  Process: '#B833FF', process: '#B833FF', LogisticsPerformance: '#B833FF', 流程: '#B833FF',
+  Document: '#6D28D9', document: '#6D28D9', ProcurementPolicy: '#7500C0', SupplyChainReview: '#15803D', SupplyChainStrategy: '#460073', WarehouseManagement: '#5C5C6E', 文档: '#6D28D9',
+  Disease: '#DC2626', 疾病: '#DC2626',
+  Drug: '#15803D', 药物: '#15803D',
 }
 
 const FALLBACK_COLORS = [
-  '#2563eb', '#059669', '#dc2626', '#7c3aed', '#d97706',
-  '#0891b2', '#db2777', '#4f46e5', '#65a30d', '#be123c',
+  '#A100FF', '#460073', '#7500C0', '#B833FF', '#5F1A91',
+  '#6D28D9', '#15803D', '#B45309', '#DC2626', '#5C5C6E',
 ]
 
 function stableColor(value: string): string {
@@ -216,9 +216,9 @@ export default function GraphTabV2({ ontologyId }: { ontologyId: string }) {
         {
           selector: ':selected',
           style: {
-            'background-color': '#1d4ed8',
-            'line-color': '#1d4ed8',
-            'target-arrow-color': '#1d4ed8',
+            'background-color': '#A100FF',
+            'line-color': '#A100FF',
+            'target-arrow-color': '#A100FF',
             'border-width': '3px',
             'border-color': '#fff',
           }
@@ -430,7 +430,7 @@ export default function GraphTabV2({ ontologyId }: { ontologyId: string }) {
                   key={m}
                   onClick={() => { setQueryMode(m); setQueryResult([]) }}
                   className={`px-3 py-1.5 font-medium transition-colors ${
-                    queryMode === m ? 'bg-black text-white' : 'bg-white text-gray-500 hover:bg-gray-50'
+                    queryMode === m ? 'bg-brand-6 text-white' : 'bg-white text-gray-500 hover:bg-gray-50'
                   }`}
                 >
                   {m === 'natural' ? t('graphV2.mode_natural') : 'Cypher'}
@@ -455,7 +455,7 @@ export default function GraphTabV2({ ontologyId }: { ontologyId: string }) {
             <button
               onClick={handleQuery}
               disabled={queryLoading}
-              className="px-3 py-2 bg-black text-white rounded-lg hover:bg-gray-800 disabled:opacity-50 flex items-center gap-1.5"
+              className="px-3 py-2 bg-brand-6 text-white rounded-lg hover:bg-brand-5 disabled:opacity-50 flex items-center gap-1.5"
             >
               {queryLoading ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
               <span className="text-sm">{t('graphV2.query')}</span>

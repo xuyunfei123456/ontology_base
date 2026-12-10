@@ -11,7 +11,7 @@ const SEVERITY_CONFIG = {
   fatal:   { label: 'FATAL',   bg: 'bg-red-50',    border: 'border-red-200',   text: 'text-red-700',   icon: XCircle },
   error:   { label: 'ERROR',   bg: 'bg-red-50',    border: 'border-red-200',   text: 'text-red-600',   icon: AlertCircle },
   warning: { label: 'WARNING', bg: 'bg-amber-50',  border: 'border-amber-200', text: 'text-amber-700', icon: AlertTriangle },
-  info:    { label: 'INFO',    bg: 'bg-blue-50',   border: 'border-blue-200',  text: 'text-blue-700',  icon: Info },
+  info:    { label: 'INFO',    bg: 'bg-brand-1',   border: 'border-brand-6/25',  text: 'text-brand-7',  icon: Info },
 }
 
 interface ValidationIssue {
@@ -137,7 +137,7 @@ function StructuredDataLink() {
   return (
     <button
       onClick={() => navigate('/data/structured')}
-      className="text-xs text-blue-600 hover:underline"
+      className="text-xs text-brand-7 hover:underline"
     >
       {t('ontology.view_structured_data')}
     </button>
@@ -158,7 +158,7 @@ function PipelineMappingInfo({ ontology }: { ontology: OntologyDetail }) {
     <div className="bg-white rounded-xl border p-6 space-y-4">
       <div className="flex items-center gap-2">
         <span className="text-sm font-semibold">{t('ontology.pipeline_mapping_status')}</span>
-        <span className="px-2 py-0.5 rounded text-xs bg-blue-50 border border-blue-200 text-blue-700">🔄 {t('ontology.pipeline_mode_badge')}</span>
+        <span className="px-2 py-0.5 rounded text-xs bg-brand-1 border border-brand-6/25 text-brand-7">🔄 {t('ontology.pipeline_mode_badge')}</span>
       </div>
       {mappings.length === 0 ? (
         <p className="text-sm text-gray-400">{t('ontology.no_mapping_config')}</p>
@@ -316,7 +316,7 @@ export default function InfoTab({ ontology }: { ontology: OntologyDetail }) {
             <dt className="text-xs text-gray-500 mb-0.5">{t('ontology.build_mode')}</dt>
             <dd>
               {isPipelineMode
-                ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-blue-50 border border-blue-200 text-blue-700">🔄 Pipeline Mapping</span>
+                ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-brand-1 border border-brand-6/25 text-brand-7">🔄 Pipeline Mapping</span>
                 : <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-amber-50 border border-amber-200 text-amber-700">⚡ {t('ontology.build_mode_simple_llm_full')}</span>
               }
             </dd>
@@ -381,7 +381,7 @@ export default function InfoTab({ ontology }: { ontology: OntologyDetail }) {
             <button
               onClick={handleExtract}
               disabled={!promptId || !modelId || !modelName || extractMut.isPending || isExtracting || fileList.length === 0}
-              className="px-5 py-2 bg-black text-white rounded-lg text-sm disabled:opacity-40 flex items-center gap-2">
+              className="px-5 py-2 bg-brand-6 text-white rounded-lg text-sm disabled:opacity-40 flex items-center gap-2">
               {isExtracting && <Loader2 size={14} className="animate-spin" />}
               {isExtracting ? t('extract.extracting') : t('extract.start')}
             </button>
@@ -418,7 +418,7 @@ export default function InfoTab({ ontology }: { ontology: OntologyDetail }) {
                       <div className="flex flex-col items-center gap-1">
                         <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium transition-colors ${
                           passed
-                            ? done ? 'bg-green-500 text-white' : 'bg-black text-white'
+                            ? done ? 'bg-green-500 text-white' : 'bg-brand-6 text-white'
                             : 'bg-gray-100 text-gray-400'
                         }`}>
                           {passed && done ? <CheckCircle size={14} /> : i + 1}
@@ -439,7 +439,7 @@ export default function InfoTab({ ontology }: { ontology: OntologyDetail }) {
               <div className="w-full bg-gray-100 rounded-full h-1.5">
                 <div
                   className={`h-1.5 rounded-full transition-all duration-700 ${
-                    taskStatus.status === 'completed' ? 'bg-green-500' : 'bg-black'
+                    taskStatus.status === 'completed' ? 'bg-green-500' : 'bg-brand-6'
                   }`}
                   style={{ width: `${currentPct}%` }}
                 />

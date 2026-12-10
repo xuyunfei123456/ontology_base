@@ -1,18 +1,18 @@
 {
   "version": 1,
   "canvasId": "c_2a73c6d638e04474",
-  "savedAt": "2026-12-08T08:32:11.247Z",
+  "savedAt": "2026-12-09T03:36:45.226Z",
   "windows": [
     {
       "index": 1,
       "name": "请帮我把这个项目的操作执",
-      "layout": "d963,80x24,0,0,24",
+      "layout": "d965,80x24,0,0,26",
       "panes": [
         {
           "index": 1,
           "cwd": "C:/code/ontology_base",
           "command": null,
-          "paneId": "%24",
+          "paneId": "%26",
           "gui": {
             "agent": "antigravity",
             "form": "gui",

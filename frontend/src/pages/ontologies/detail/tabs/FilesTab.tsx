@@ -85,8 +85,8 @@ export default function FilesTab({ ontologyId }: { ontologyId: string }) {
       <div {...getRootProps()}
         onClick={() => { if (!uploadState) open() }}
         className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
-          uploadState ? 'border-black bg-gray-50 cursor-default' :
-          isDragActive ? 'border-black bg-gray-50' : 'border-gray-300 hover:border-gray-400'
+          uploadState ? 'border-brand-6 bg-gray-50 cursor-default' :
+          isDragActive ? 'border-brand-6 bg-gray-50' : 'border-gray-300 hover:border-gray-400'
         }`}>
         <input {...getInputProps()} disabled={!!uploadState} />
         <Upload className="mx-auto mb-2 text-gray-400" size={32} />
@@ -100,7 +100,7 @@ export default function FilesTab({ ontologyId }: { ontologyId: string }) {
             </p>
             <div className="w-full max-w-xs mx-auto bg-gray-200 rounded-full h-1.5">
               <div
-                className="h-1.5 rounded-full bg-black transition-all duration-200"
+                className="h-1.5 rounded-full bg-brand-6 transition-all duration-200"
                 style={{ width: `${uploadState.pct}%` }}
               />
             </div>

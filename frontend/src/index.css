@@ -2,20 +2,115 @@
 @tailwind components;
 @tailwind utilities;
 
-* { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, sans-serif; }
-#root { min-height: 100vh; }
+@font-face {
+  font-family: 'Google Sans Flex';
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url('/fonts/google-sans-flex-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
-/* Rendered Markdown (Agent responses) -- scoped so it never leaks into
-   unrelated UI; the HTML itself always passes through sanitizeHtml's
-   allowlist before it reaches this class. */
-.markdown-body { line-height: 1.6; word-wrap: break-word; }
+:root {
+  --color-primary-6: #A100FF;
+  --color-primary-5: #B833FF;
+  --color-primary-7: #7500C0;
+  --color-primary-1: #F8EEFF;
+
+  --color-secondary-6: #460073;
+  --color-secondary-5: #5F1A91;
+  --color-secondary-7: #2E004D;
+  --color-secondary-1: #F3E8FA;
+
+  /* Apple HIG Light Surface Tokens */
+  --color-bg-layout: #F5F5F7;
+  --color-bg-container: #FFFFFF;
+  --color-border: #E5E5EA;
+  --color-divider: #F2F2F7;
+
+  --color-text-primary: #1D1D1F;
+  --color-text-secondary: #6E6E73;
+  --color-text-disabled: #AEAEB2;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    border-color: var(--color-border);
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-bg-layout);
+    color: var(--color-text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    accent-color: var(--color-primary-6);
+  }
+
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    border-color: var(--color-border);
+    border-radius: 0.75rem;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--color-primary-6);
+    box-shadow: 0 0 0 3px rgba(161, 0, 255, 0.14);
+  }
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Apple-inspired soft ambient mesh backdrop for Auth pages */
+.apple-mesh-bg {
+  background-color: #F5F5F7;
+  background-image:
+    radial-gradient(at 18% 18%, rgba(161, 0, 255, 0.11) 0px, transparent 48%),
+    radial-gradient(at 84% 22%, rgba(184, 51, 255, 0.08) 0px, transparent 44%),
+    radial-gradient(at 52% 88%, rgba(161, 0, 255, 0.07) 0px, transparent 50%);
+}
+
+/* Subtle Apple card shadow */
+.apple-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 16px rgba(0, 0, 0, 0.025);
+}
+
+/* ReactFlow Pipeline DAG theme overrides */
+.react-flow__edge.selected .react-flow__edge-path,
+.react-flow__edge:focus .react-flow__edge-path {
+  stroke: var(--color-primary-6) !important;
+  stroke-width: 2.5px;
+}
+
+.react-flow__node.selected {
+  box-shadow: 0 0 0 2px var(--color-primary-6);
+}
+
+.react-flow__handle {
+  border-color: var(--color-primary-6) !important;
+}
+
+/* Rendered Markdown (Agent responses) */
+.markdown-body { line-height: 1.6; word-wrap: break-word; color: var(--color-text-primary); }
 .markdown-body > *:first-child { margin-top: 0; }
 .markdown-body > *:last-child { margin-bottom: 0; }
 .markdown-body p { margin: 0.5em 0; }
 .markdown-body h1, .markdown-body h2, .markdown-body h3,
 .markdown-body h4, .markdown-body h5, .markdown-body h6 {
-  font-weight: 600; margin: 0.8em 0 0.4em;
+  font-weight: 600; margin: 0.8em 0 0.4em; color: var(--color-text-primary);
 }
 .markdown-body h1 { font-size: 1.3em; }
 .markdown-body h2 { font-size: 1.2em; }
@@ -25,18 +120,20 @@ body { margin: 0; font-family: system-ui, sans-serif; }
 .markdown-body li { margin: 0.2em 0; }
 .markdown-body li > ul, .markdown-body li > ol { margin: 0.2em 0; }
 .markdown-body blockquote {
-  margin: 0.5em 0; padding-left: 0.8em; border-left: 3px solid #d1d5db; color: #4b5563;
+  margin: 0.5em 0; padding-left: 0.8em; border-left: 3px solid var(--color-primary-6); color: var(--color-text-secondary);
 }
 .markdown-body code {
-  background: rgba(0, 0, 0, 0.06); border-radius: 4px; padding: 0.1em 0.35em;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em;
+  background: var(--color-primary-1); color: var(--color-secondary-6); border-radius: 6px; padding: 0.1em 0.35em;
+  font-family: 'SF Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em;
 }
 .markdown-body pre {
-  background: rgba(0, 0, 0, 0.06); border-radius: 6px; padding: 0.6em 0.8em;
+  background: var(--color-bg-layout); border: 1px solid var(--color-border); border-radius: 10px; padding: 0.6em 0.8em;
   overflow-x: auto; margin: 0.5em 0;
 }
-.markdown-body pre code { background: none; padding: 0; }
-.markdown-body a { color: #2563eb; text-decoration: underline; }
+.markdown-body pre code { background: none; color: var(--color-text-primary); padding: 0; }
+.markdown-body a { color: var(--color-primary-7); text-decoration: underline; }
+.markdown-body a:hover { color: var(--color-primary-6); }
 .markdown-body table { border-collapse: collapse; margin: 0.5em 0; }
-.markdown-body th, .markdown-body td { border: 1px solid #d1d5db; padding: 0.3em 0.6em; }
-.markdown-body hr { border: none; border-top: 1px solid #d1d5db; margin: 0.8em 0; }
+.markdown-body th, .markdown-body td { border: 1px solid var(--color-border); padding: 0.3em 0.6em; }
+.markdown-body th { background: var(--color-bg-layout); }
+.markdown-body hr { border: none; border-top: 1px solid var(--color-border); margin: 0.8em 0; }

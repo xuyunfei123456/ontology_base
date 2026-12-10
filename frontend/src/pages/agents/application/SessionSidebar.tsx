@@ -17,7 +17,7 @@ export default function SessionSidebar({ sessions, activeSessionId, onSelect, on
     <div className="border-r w-56 shrink-0 flex flex-col" data-testid="session-sidebar">
       <div className="p-3 border-b">
         <button type="button" data-testid="session-new" onClick={onNew}
-          className="w-full bg-black text-white rounded-lg px-3 py-1.5 text-sm hover:bg-gray-800">
+          className="w-full bg-brand-6 text-white rounded-lg px-3 py-1.5 text-sm hover:bg-brand-5">
           {t('agent.app.new_session', '+ New')}
         </button>
       </div>
@@ -26,7 +26,7 @@ export default function SessionSidebar({ sessions, activeSessionId, onSelect, on
           const isActive = activeSessionId === s.id
           return (
             <div key={s.id}
-              className={`group flex items-center rounded-lg ${isActive ? 'bg-black text-white' : 'hover:bg-gray-100'}`}>
+              className={`group flex items-center rounded-lg ${isActive ? 'bg-brand-6 text-white' : 'hover:bg-gray-100'}`}>
               <button type="button"
                 onClick={() => onSelect(s.id)}
                 title={s.title || undefined}

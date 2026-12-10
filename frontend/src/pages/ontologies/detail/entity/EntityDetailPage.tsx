@@ -26,7 +26,7 @@ function ChipEditor({
   const { t } = useTranslation()
   const [addId, setAddId] = useState('')
   const cls = {
-    blue:   { chip: 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100', del: 'text-blue-400 hover:text-blue-700' },
+    blue:   { chip: 'bg-brand-1 text-brand-7 border-brand-6/25 hover:bg-[#EDE9FE]', del: 'text-blue-400 hover:text-brand-6' },
     orange: { chip: 'bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100', del: 'text-orange-400 hover:text-orange-700' },
     purple: { chip: 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100', del: 'text-purple-400 hover:text-purple-700' },
   }[color]
@@ -67,7 +67,7 @@ function ChipEditor({
             ))}
           </select>
           <button disabled={!addId} onClick={() => { if (addId) { onAdd(addId); setAddId('') } }}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-black text-white rounded-lg text-xs disabled:opacity-40">
+            className="flex items-center gap-1 px-2.5 py-1.5 bg-brand-6 text-white rounded-lg text-xs disabled:opacity-40">
             <Plus size={12} /> {t('detailPage.add')}
           </button>
         </div>
@@ -259,7 +259,7 @@ export default function EntityDetailPage() {
                 <X size={14} /> {t('common.cancel')}
               </button>
               <button onClick={handleSubmit(d => updateMut.mutate(d))}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-black text-white rounded-lg text-sm">
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-6 text-white rounded-lg text-sm">
                 <Save size={14} /> {t('common.save')}
               </button>
             </>
@@ -324,7 +324,7 @@ export default function EntityDetailPage() {
               <div><p className="text-xs text-gray-500 mb-1">{t('entities.col_name_cn')}</p><p className="text-sm font-medium">{labelCn}</p></div>
               <div><p className="text-xs text-gray-500 mb-1">{t('entities.col_abbr')}</p><p className="text-sm font-mono">{entity.name_abbr?.trim() || abbr || '—'}</p></div>
               <div><p className="text-xs text-gray-500 mb-1">{t('entities.col_name_en')}</p><p className="text-sm">{entity.name_en || '—'}</p></div>
-              <div><p className="text-xs text-gray-500 mb-1">SNOMED-CT ID</p><p className="text-sm font-mono text-blue-600">{entity.snomed_id || '—'}</p></div>
+              <div><p className="text-xs text-gray-500 mb-1">SNOMED-CT ID</p><p className="text-sm font-mono text-brand-7">{entity.snomed_id || '—'}</p></div>
               <div className="col-span-2"><p className="text-xs text-gray-500 mb-1">Canonical ID</p><p className="text-sm font-mono text-green-700">{entity.canonical_id || '—'}</p></div>
               <div><p className="text-xs text-gray-500 mb-1">{t('detailPage.type')}</p><p className="text-sm">{entity.type || '—'}</p></div>
               <div><p className="text-xs text-gray-500 mb-1">{t('detailPage.version')}</p><p className="text-sm font-mono">{entity.version}</p></div>
@@ -350,7 +350,7 @@ export default function EntityDetailPage() {
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold">{t('entityDetail.properties_title')}</h3>
           <button onClick={() => setPropEditing(v => !v)}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border ${propEditing ? 'bg-black text-white border-black' : 'text-gray-500 hover:bg-gray-50'}`}>
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border ${propEditing ? 'bg-brand-6 text-white border-brand-6' : 'text-gray-500 hover:bg-gray-50'}`}>
             {propEditing ? <><Check size={11} /> {t('detailPage.done')}</> : <><Pencil size={11} /> {t('common.edit')}</>}
           </button>
         </div>
@@ -389,7 +389,7 @@ export default function EntityDetailPage() {
             <input value={newVal} onChange={e => setNewVal(e.target.value)} placeholder={t('entityDetail.value_col')}
               className="flex-1 border rounded-lg px-2 py-1.5 text-xs" onKeyDown={e => e.key === 'Enter' && addProp()} />
             <button onClick={addProp} disabled={!newKey.trim()}
-              className="flex items-center gap-1 px-2.5 py-1.5 bg-black text-white rounded-lg text-xs disabled:opacity-40">
+              className="flex items-center gap-1 px-2.5 py-1.5 bg-brand-6 text-white rounded-lg text-xs disabled:opacity-40">
               <Plus size={12} /> {t('detailPage.add')}
             </button>
           </div>
@@ -446,7 +446,7 @@ export default function EntityDetailPage() {
             <p className="text-xs text-gray-400 mt-0.5">{t('entityDetail.sync_to_graph_hint')}</p>
           </div>
           <button onClick={() => setGraphEditing(v => !v)}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border ${graphEditing ? 'bg-black text-white border-black' : 'text-gray-500 hover:bg-gray-50'}`}>
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border ${graphEditing ? 'bg-brand-6 text-white border-brand-6' : 'text-gray-500 hover:bg-gray-50'}`}>
             {graphEditing ? <><Check size={11} /> {t('detailPage.done')}</> : <><Pencil size={11} /> {t('common.edit')}</>}
           </button>
         </div>
@@ -459,7 +459,7 @@ export default function EntityDetailPage() {
               <div className="flex flex-wrap gap-2">
                 {incomingEdges.map(e => (
                   <Link key={e.data.id} to={`/ontologies/${oid}/entities/${e.data.source}`}
-                    className="px-3 py-1.5 rounded-full text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200">
+                    className="px-3 py-1.5 rounded-full text-xs bg-brand-1 text-brand-7 hover:bg-[#EDE9FE] border border-brand-6/25">
                     {nodeMap[e.data.source] || e.data.source} —[{e.data.label || 'relation'}]→
                   </Link>
                 ))}
@@ -516,7 +516,7 @@ export default function EntityDetailPage() {
                     createRelMut.mutate({ source_entity: eid!, target_entity: newRelTarget, type: newRelType })
                     setNewRelTarget('')
                   }}
-                  className="flex items-center gap-1 px-2.5 py-1.5 bg-black text-white rounded-lg text-xs disabled:opacity-40">
+                  className="flex items-center gap-1 px-2.5 py-1.5 bg-brand-6 text-white rounded-lg text-xs disabled:opacity-40">
                   <Plus size={12} /> {t('detailPage.add')}
                 </button>
               </div>
@@ -534,7 +534,7 @@ export default function EntityDetailPage() {
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold">{t('entityDetail.related_logic_title')}</h3>
           <button onClick={() => setLogicLinkEditing(v => !v)}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border ${logicLinkEditing ? 'bg-black text-white border-black' : 'text-gray-500 hover:bg-gray-50'}`}>
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border ${logicLinkEditing ? 'bg-brand-6 text-white border-brand-6' : 'text-gray-500 hover:bg-gray-50'}`}>
             {logicLinkEditing ? <><Check size={11} /> {t('detailPage.done')}</> : <><Pencil size={11} /> {t('common.edit')}</>}
           </button>
         </div>
@@ -553,7 +553,7 @@ export default function EntityDetailPage() {
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold">{t('entityDetail.related_actions_title')}</h3>
           <button onClick={() => setActionLinkEditing(v => !v)}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border ${actionLinkEditing ? 'bg-black text-white border-black' : 'text-gray-500 hover:bg-gray-50'}`}>
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border ${actionLinkEditing ? 'bg-brand-6 text-white border-brand-6' : 'text-gray-500 hover:bg-gray-50'}`}>
             {actionLinkEditing ? <><Check size={11} /> {t('detailPage.done')}</> : <><Pencil size={11} /> {t('common.edit')}</>}
           </button>
         </div>
@@ -569,7 +569,7 @@ export default function EntityDetailPage() {
 
       {/* Delete Confirm */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-[#14141A]/45 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl shadow-lg p-6 w-80">
             <h3 className="font-semibold mb-2">{t('common.confirm_delete')}</h3>
             <p className="text-sm text-gray-600 mb-4">{t('entities.delete_confirm', { name: entity.name_cn })}</p>

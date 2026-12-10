@@ -29,7 +29,7 @@ interface Version {
 type SubTab = 'schema' | 'preview' | 'versions'
 
 const KIND_META: Record<string, { labelKey: string; color: string }> = {
-  structured:   { labelKey: 'datasetsTab.kind_structured',   color: 'bg-blue-50 text-blue-600 border-blue-200' },
+  structured:   { labelKey: 'datasetsTab.kind_structured',   color: 'bg-brand-1 text-brand-7 border-brand-6/25' },
   semi:         { labelKey: 'datasetsTab.kind_semi', color: 'bg-amber-50 text-amber-600 border-amber-200' },
   unstructured: { labelKey: 'datasetsTab.kind_unstructured', color: 'bg-purple-50 text-purple-600 border-purple-200' },
   curated:      { labelKey: '', color: 'bg-green-50 text-green-600 border-green-200' },
@@ -170,7 +170,7 @@ export default function DatasetsTab() {
                         key={k}
                         onClick={e => { e.stopPropagation(); handleSubTab(ds.id, k) }}
                         className={`flex items-center gap-1.5 px-4 py-2.5 text-xs border-b-2 transition-colors
-                          ${tab === k ? 'border-black text-black font-medium' : 'border-transparent text-gray-500 hover:text-black'}`}
+                          ${tab === k ? 'border-brand-6 text-black font-medium' : 'border-transparent text-gray-500 hover:text-black'}`}
                       >
                         {icon} {label}
                       </button>
@@ -196,7 +196,7 @@ export default function DatasetsTab() {
                                   {(schemas[ds.id] ?? []).map((col, i) => (
                                     <tr key={i} className="border-b last:border-0 hover:bg-white">
                                       <td className="py-1.5 pr-6 font-mono font-medium">{col.name}</td>
-                                      <td className="py-1.5 pr-6 text-blue-600">{col.type}</td>
+                                      <td className="py-1.5 pr-6 text-brand-7">{col.type}</td>
                                       <td className="py-1.5 text-gray-500 truncate max-w-xs">{col.sample_values?.join(', ')}</td>
                                     </tr>
                                   ))}

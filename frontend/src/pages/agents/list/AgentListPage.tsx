@@ -1,10 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { Plus } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { agentsListApi, type AgentListItem } from '@/api/agentsList'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import AgentFilters, { type AgentFilterValues } from './AgentFilters'
+import {
+  Button,
+  Card,
+  TableContainer,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui'
 
 const PAGE_SIZE = 50
 
@@ -117,111 +129,137 @@ export default function AgentListPage() {
 
   if (items === null && !loadError) {
     return (
-      <div className="p-6" data-testid="agent-list-loading">
+      <Card className="p-6" data-testid="agent-list-loading">
         <div className="flex items-center justify-between mb-4">
-          <div className="h-6 w-32 bg-gray-200 animate-pulse rounded" />
-          <div className="h-9 w-28 bg-gray-200 animate-pulse rounded" />
+          <div className="h-6 w-32 rounded-lg bg-black/[0.06] animate-pulse" />
+          <div className="h-9 w-28 rounded-xl bg-black/[0.06] animate-pulse" />
         </div>
         {[0, 1, 2].map(i => (
-          <div key={i} className="h-12 bg-gray-100 animate-pulse rounded mb-2" />
+          <div key={i} className="h-12 rounded-xl bg-black/[0.04] animate-pulse mb-2" />
         ))}
-      </div>
+      </Card>
     )
   }
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-semibold">{t('agent.list.title', 'Agents')}</h2>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h2 className="text-[26px] font-semibold tracking-tight text-ink-primary leading-tight">
+          {t('agent.list.title', 'Agents')}
+        </h2>
         {canCreate && (
-          <button type="button" onClick={() => navigate('/agents/new')}
-            className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-gray-800">
-            {t('agent.list.create', '新建 Agent')}
-          </button>
+          <Button type="button" variant="primary" size="md" onClick={() => navigate('/agents/new')}>
+            <Plus size={15} strokeWidth={2} />
+            <span>{t('agent.list.create', '新建 Agent')}</span>
+          </Button>
         )}
       </div>
 
       <AgentFilters values={filters} onApply={applyFilters} onClear={clearFilters} />
 
       {loadError && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-3 text-sm text-red-600" role="alert">
-          <p>{t('agent.list.load_failed', '加载失败')}</p>
+        <div className="rounded-2xl bg-[#FF3B30]/[0.07] border border-[#FF3B30]/20 p-4 text-xs text-[#D70015]" role="alert">
+          <p className="font-medium">{t('agent.list.load_failed', '加载失败')}</p>
           {loadError.correlation && (
-            <p className="text-xs text-red-400 mt-1">
+            <p className="font-mono text-[#D70015]/80 mt-1">
               {t('agent.list.correlation', 'correlation')}: {loadError.correlation}
             </p>
           )}
-          <button type="button" onClick={() => setRetryCount(c => c + 1)}
-            className="mt-2 px-3 py-1 text-xs border border-red-300 rounded hover:bg-red-100">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setRetryCount(c => c + 1)}
+            className="mt-2.5"
+          >
             {t('agent.list.retry', 'Retry')}
-          </button>
+          </Button>
         </div>
       )}
 
       {items !== null && items.length === 0 ? (
-        <div className="bg-white border rounded-lg p-10 text-center text-gray-400 text-sm" data-testid="agent-list-empty">
+        <Card className="p-14 text-center text-ink-disabled text-sm" data-testid="agent-list-empty">
           <p>{t('agent.list.empty_filtered', 'No Agents match these filters')}</p>
-          <button type="button" onClick={clearFilters} className="mt-2 text-blue-600 hover:underline">
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="mt-2.5 text-brand-7 hover:text-brand-6 hover:underline text-xs font-medium"
+          >
             {t('agent.list.clear_filters', 'Clear filters')}
           </button>
-        </div>
+        </Card>
       ) : items !== null ? (
-        <div className="bg-white border rounded-lg overflow-hidden" data-testid="agent-list">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-4 py-2 text-left text-xs text-gray-500 font-medium">{t('agent.list.id', 'ID')}</th>
-                <th className="px-4 py-2 text-left text-xs text-gray-500 font-medium">{t('agent.list.name', '名称')}</th>
-                <th className="px-4 py-2 text-left text-xs text-gray-500 font-medium">{t('agent.list.version', '版本')}</th>
-                <th className="px-4 py-2 text-left text-xs text-gray-500 font-medium">{t('agent.list.status', '状态')}</th>
-                <th className="px-4 py-2 text-right text-xs text-gray-500 font-medium">{t('agent.list.actions', '操作')}</th>
-              </tr>
-            </thead>
-            <tbody>
+        <TableContainer data-testid="agent-list">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>{t('agent.list.id', 'ID')}</TableHead>
+                <TableHead>{t('agent.list.name', '名称')}</TableHead>
+                <TableHead>{t('agent.list.version', '版本')}</TableHead>
+                <TableHead>{t('agent.list.status', '状态')}</TableHead>
+                <TableHead className="text-right">{t('agent.list.actions', '操作')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {items.map(a => (
-                <tr key={a.agent_id} className="border-t align-top hover:bg-gray-50">
-                  <td className="px-4 py-2 font-mono text-xs text-gray-500" title={a.agent_id}>{a.agent_id.slice(0, 8)}</td>
-                  <td className="px-4 py-2">
+                <TableRow key={a.agent_id}>
+                  <TableCell className="font-mono text-xs text-ink-disabled" title={a.agent_id}>
+                    {a.agent_id.slice(0, 8)}
+                  </TableCell>
+                  <TableCell className="font-medium text-ink-primary">
                     {a.name ?? a.agent_id.slice(0, 8)}
-                  </td>
-                  <td className="px-4 py-2 text-gray-600">v{a.version_no ?? '—'}</td>
-                  <td className="px-4 py-2">
-                    <span className={`px-2 py-0.5 rounded text-xs ${a.status === 'archived' ? 'bg-gray-100 text-gray-500' : 'bg-green-50 text-green-700'}`}>
+                  </TableCell>
+                  <TableCell className="font-mono text-xs text-ink-secondary">
+                    v{a.version_no ?? '—'}
+                  </TableCell>
+                  <TableCell>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                        a.status === 'archived'
+                          ? 'bg-black/[0.05] text-ink-secondary'
+                          : 'bg-[#34C759]/[0.12] text-[#1A7F37]'
+                      }`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${a.status === 'archived' ? 'bg-ink-disabled' : 'bg-[#34C759]'}`} />
                       {a.status === 'archived' ? t('agent.list.status_archived', '已归档') : t('agent.list.status_active', '活跃')}
                     </span>
-                  </td>
-                  <td className="px-4 py-2 text-right space-x-3">
-                    <button type="button" onClick={() => navigate(`/agents/${a.agent_id}`)}
-                      className="text-xs text-blue-600 hover:underline">
+                  </TableCell>
+                  <TableCell className="text-right space-x-3">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/agents/${a.agent_id}`)}
+                      className="text-xs font-medium text-brand-7 hover:text-brand-6 hover:underline"
+                    >
                       {t('agent.list.view', '查看')}
                     </button>
                     {a.can_edit && (
-                      <button type="button" onClick={() => { setDeleteError(''); setDeleteTarget(a) }}
-                        className="text-xs text-red-500 hover:underline disabled:opacity-50">
+                      <button
+                        type="button"
+                        onClick={() => { setDeleteError(''); setDeleteTarget(a) }}
+                        className="text-xs text-[#D70015] hover:underline disabled:opacity-50"
+                      >
                         {t('agent.list.delete', '删除')}
                       </button>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableContainer>
       ) : null}
 
       {(hasMore || cursorStack.length > 0) && (
-        <div className="flex justify-center gap-3 mt-4">
+        <div className="flex justify-center gap-2.5 mt-4">
           {cursorStack.length > 0 && (
-            <button type="button" onClick={prevPage}
-              className="px-4 py-2 text-sm border rounded-lg hover:bg-gray-50">
+            <Button type="button" variant="secondary" size="sm" onClick={prevPage}>
               {t('agent.list.previous', '上一页')}
-            </button>
+            </Button>
           )}
           {hasMore && (
-            <button type="button" onClick={nextPage}
-              className="px-4 py-2 text-sm border rounded-lg hover:bg-gray-50">
+            <Button type="button" variant="secondary" size="sm" onClick={nextPage}>
               {t('agent.list.next', '下一页')}
-            </button>
+            </Button>
           )}
         </div>
       )}

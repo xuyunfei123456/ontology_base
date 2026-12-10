@@ -105,7 +105,7 @@ function DefinitionEditorContent({ ontologyId, kind }: Props) {
           onChange={event => setFunctionRef(event.target.value)} placeholder={t('v2def.ph_function_ref')}
           className="w-full border rounded px-2 py-1.5 text-sm" />}
         <button data-testid={`v2-${kind}-save`} type="button" disabled={saving} onClick={() => void save()}
-          className="px-3 py-1.5 bg-black text-white rounded text-xs disabled:opacity-50">{t('v2def.save')}</button>
+          className="px-3 py-1.5 bg-brand-6 text-white rounded text-xs disabled:opacity-50">{t('v2def.save')}</button>
       </>}
       {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
     </section>

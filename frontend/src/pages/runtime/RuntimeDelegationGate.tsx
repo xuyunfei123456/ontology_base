@@ -30,7 +30,7 @@ export default function RuntimeDelegationGate({ children }: { children: ReactNod
       </select>
       <button type="button" data-testid="runtime-delegation-start" disabled={!agentId || !scopes.length}
         onClick={() => runtimeDelegationApi.issue(agentId, scopes).then(result => setToken(result.token)).catch(() => setError('Runtime delegation was denied'))}
-        className="px-3 py-1.5 text-xs bg-black text-white rounded disabled:opacity-40">Start Runtime session</button>
+        className="px-3 py-1.5 text-xs bg-brand-6 text-white rounded disabled:opacity-40">Start Runtime session</button>
     </>}
     {!agents.length && !error && <p className="text-sm text-gray-500">No Runtime-capable agents are registered.</p>}
     {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}

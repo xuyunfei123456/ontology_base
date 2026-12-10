@@ -261,9 +261,9 @@ export default function GraphTab({ ontologyId }: { ontologyId: string }) {
         {
           selector: ':selected',
           style: {
-            'background-color': '#1d4ed8',
-            'line-color': '#1d4ed8',
-            'target-arrow-color': '#1d4ed8',
+            'background-color': '#A100FF',
+            'line-color': '#A100FF',
+            'target-arrow-color': '#A100FF',
             'border-width': '3px',
             'border-color': '#fff',
           }
@@ -384,7 +384,7 @@ export default function GraphTab({ ontologyId }: { ontologyId: string }) {
           value={searchQ}
           onChange={e => setSearchQ(e.target.value)}
           placeholder={t('graph.ph_search_node')}
-          className="w-full border rounded-lg pl-9 pr-8 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+          className="w-full border rounded-lg pl-9 pr-8 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-6/30 focus:border-brand-6"
         />
         {searchQ && (
           <button onClick={() => setSearchQ('')}
@@ -407,7 +407,7 @@ export default function GraphTab({ ontologyId }: { ontologyId: string }) {
           <span className="text-gray-500 text-xs mr-1">{t('graph.layout')}</span>
           {(['cose', 'breadthfirst', 'circle'] as const).map(l => (
             <button key={l} onClick={() => setLayout(l)}
-              className={`px-2 py-0.5 rounded text-xs ${layout === l ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>
+              className={`px-2 py-0.5 rounded text-xs ${layout === l ? 'bg-brand-6 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>
               {l === 'cose' ? t('graph.layout_cose') : l === 'breadthfirst' ? t('graph.layout_breadthfirst') : t('graph.layout_circle')}
             </button>
           ))}
@@ -425,7 +425,7 @@ export default function GraphTab({ ontologyId }: { ontologyId: string }) {
           </div>
         )}
 
-        {info && <span className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-sm">{info}</span>}
+        {info && <span className="bg-brand-1 text-brand-7 px-3 py-1 rounded-full text-sm">{info}</span>}
         {selected?.source && (
           <button onClick={() => deleteMut.mutate(selected.id)}
             className="text-red-500 hover:underline text-xs ml-auto">{t('graph.delete_relation')}</button>

@@ -67,7 +67,7 @@ export default function SourceAccessDialog({ target, onClose }: Props) {
     : t('sourceAccess.subject_user', { user: users.find(u => u.id === g.subject_user_id)?.username ?? g.subject_user_id })
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div className="fixed inset-0 bg-[#14141A]/45 flex items-center justify-center z-50">
       <div className="bg-white rounded-lg shadow-lg p-6 w-[32rem] max-w-[calc(100vw-2rem)]">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold text-lg">{t('sourceAccess.title')}</h3>
@@ -130,7 +130,7 @@ export default function SourceAccessDialog({ target, onClose }: Props) {
               className="border rounded px-2 py-1 text-sm text-gray-800" />
           </label>
           <button onClick={handleAdd} disabled={!subject}
-            className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm disabled:opacity-50">
+            className="px-3 py-1.5 bg-brand-6 text-white rounded-lg text-sm disabled:opacity-50">
             {t('sourceAccess.add')}
           </button>
         </div>

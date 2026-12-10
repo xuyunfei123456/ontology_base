@@ -73,7 +73,7 @@ function saveTask(oid: string, data: AuditStatus) {
 const SEVERITY_STYLE: Record<string, SeverityStyle> = {
   critical: { border: 'border-red-200', bg: 'bg-red-50', text: 'text-red-700', badge: 'bg-red-100 text-red-700', Icon: XCircle },
   warning:  { border: 'border-amber-200', bg: 'bg-amber-50', text: 'text-amber-700', badge: 'bg-amber-100 text-amber-700', Icon: AlertTriangle },
-  info:     { border: 'border-blue-200', bg: 'bg-blue-50', text: 'text-blue-700', badge: 'bg-blue-100 text-blue-700', Icon: Info },
+  info:     { border: 'border-brand-6/25', bg: 'bg-brand-1', text: 'text-brand-7', badge: 'bg-[#EDE9FE] text-brand-7', Icon: Info },
 }
 
 function FindingCard({ finding, t }: { finding: AuditFinding; t: TFunction }) {
@@ -336,7 +336,7 @@ export default function AuditTab({ ontologyId }: { ontologyId: string }) {
             <button
               onClick={handleAudit}
               disabled={!modelId || !modelName || auditMut.isPending || !!isAuditing}
-              className="px-5 py-2 bg-black text-white rounded-lg text-sm disabled:opacity-40 flex items-center gap-2">
+              className="px-5 py-2 bg-brand-6 text-white rounded-lg text-sm disabled:opacity-40 flex items-center gap-2">
               {isAuditing && <Loader2 size={14} className="animate-spin" />}
               {isAuditing ? t('audit.auditing') : t('audit.start')}
             </button>
@@ -368,7 +368,7 @@ export default function AuditTab({ ontologyId }: { ontologyId: string }) {
                     <div key={stage.key} className="flex items-center flex-shrink-0">
                       <div className="flex flex-col items-center gap-1">
                         <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium transition-colors ${
-                          passed ? done ? 'bg-green-500 text-white' : 'bg-black text-white' : 'bg-gray-100 text-gray-400'
+                          passed ? done ? 'bg-green-500 text-white' : 'bg-brand-6 text-white' : 'bg-gray-100 text-gray-400'
                         }`}>
                           {passed && done ? <CheckCircle size={14} /> : i + 1}
                         </div>
@@ -387,7 +387,7 @@ export default function AuditTab({ ontologyId }: { ontologyId: string }) {
               <div className="w-full bg-gray-100 rounded-full h-1.5 mb-2">
                 <div
                   className={`h-1.5 rounded-full transition-all duration-700 ${
-                    taskStatus.status === 'completed' ? 'bg-green-500' : 'bg-black'
+                    taskStatus.status === 'completed' ? 'bg-green-500' : 'bg-brand-6'
                   }`}
                   style={{ width: `${currentPct}%` }}
                 />

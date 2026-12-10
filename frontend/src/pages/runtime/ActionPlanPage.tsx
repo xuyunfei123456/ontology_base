@@ -125,7 +125,7 @@ function ActionPlanContent({ planId }: { planId?: string }) {
 
       <div className="mt-4 flex gap-2">
         <button type="button" disabled={busy} onClick={() => void approve()}
-          data-testid="approve-exact-plan" className="px-3 py-1.5 text-xs bg-black text-white rounded disabled:opacity-40">
+          data-testid="approve-exact-plan" className="px-3 py-1.5 text-xs bg-brand-6 text-white rounded disabled:opacity-40">
           {requiresApproval ? t('runtime.plan.approve', 'Approve exact plan') : t('runtime.plan.approve_optional', 'Record approval (optional)')}
         </button>
         <button type="button" disabled={busy} onClick={() => void execute()}

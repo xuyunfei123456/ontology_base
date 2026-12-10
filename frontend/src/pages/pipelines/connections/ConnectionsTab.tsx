@@ -71,7 +71,7 @@ function FileUploadZone({ files, onFilesChange }: { files: File[]; onFilesChange
         {...getRootProps()}
         onClick={open}
         className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors
-          ${isDragActive ? 'border-black bg-gray-50' : 'border-gray-200 hover:border-gray-400'}`}
+          ${isDragActive ? 'border-brand-6 bg-gray-50' : 'border-gray-200 hover:border-gray-400'}`}
       >
         <input {...getInputProps()} />
         <FileUp size={28} className="mx-auto mb-2 text-gray-400" />
@@ -277,7 +277,7 @@ export default function ConnectionsTab() {
         </div>
         {canEdit && <button
           onClick={() => { resetForm(); setShowForm(true) }}
-          className="flex items-center gap-2 bg-black text-white px-4 py-2 rounded-lg text-sm"
+          className="flex items-center gap-2 bg-brand-6 text-white px-4 py-2 rounded-lg text-sm"
         >
           <Plus size={14} /> {t('connectionsTab.new_connection')}
         </button>}
@@ -299,7 +299,7 @@ export default function ConnectionsTab() {
               value={formName}
               onChange={e => setFormName(e.target.value)}
               placeholder={t('connectionsTab.name_ph')}
-              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
+              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-brand-6/30 focus:border-brand-6"
             />
           </div>
 
@@ -312,7 +312,7 @@ export default function ConnectionsTab() {
                   type="button"
                   onClick={() => { setFormKind(k); setFormConfig({}); setFormFiles([]) }}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs border transition-colors
-                    ${formKind === k ? 'bg-black text-white border-black' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}
+                    ${formKind === k ? 'bg-brand-6 text-white border-brand-6' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}
                 >
                   {m.icon} {m.labelKey ? t(m.labelKey) : KIND_LABEL_FALLBACK[k]}
                 </button>
@@ -332,7 +332,7 @@ export default function ConnectionsTab() {
                     value={formConfig[f.key] || ''}
                     onChange={e => setFormConfig(p => ({ ...p, [f.key]: e.target.value }))}
                     placeholder={f.placeholder}
-                    className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
+                    className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-brand-6/30 focus:border-brand-6"
                   />
                 </div>
               ))}
@@ -378,7 +378,7 @@ export default function ConnectionsTab() {
             <button
               onClick={handleSave}
               disabled={saving}
-              className="flex items-center gap-2 px-4 py-2 text-sm bg-black text-white rounded-lg disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 text-sm bg-brand-6 text-white rounded-lg disabled:opacity-50"
             >
               {saving && <Loader2 size={13} className="animate-spin" />}
               {saving ? t('connectionsTab.saving') : t('common.save')}

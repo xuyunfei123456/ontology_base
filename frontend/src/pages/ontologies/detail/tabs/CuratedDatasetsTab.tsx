@@ -61,7 +61,7 @@ function StatusChip({ status }: { status: string }) {
   const cfg: Record<string, string> = {
     applied: 'bg-green-50 border-green-200 text-green-700',
     draft: 'bg-gray-50 border-gray-200 text-gray-500',
-    active: 'bg-blue-50 border-blue-200 text-blue-700',
+    active: 'bg-brand-1 border-brand-6/25 text-brand-7',
   }
   return (
     <span className={`text-xs px-2 py-0.5 rounded border ${cfg[status] ?? cfg.draft}`}>
@@ -108,7 +108,7 @@ function MappingRow({ mapping, ontologyId, onApplied }: { mapping: Mapping; onto
         >
           {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         </button>
-        <Database size={15} className="text-blue-500 flex-shrink-0" />
+        <Database size={15} className="text-brand-6 flex-shrink-0" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="font-medium text-sm truncate">{mapping.entity_class}</span>
@@ -122,7 +122,7 @@ function MappingRow({ mapping, ontologyId, onApplied }: { mapping: Mapping; onto
         <button
           onClick={handleApply}
           disabled={applying}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-black text-white rounded-lg text-xs hover:bg-gray-800 disabled:opacity-50 flex-shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-6 text-white rounded-lg text-xs hover:bg-brand-5 disabled:opacity-50 flex-shrink-0"
         >
           {applying ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />}
           {applying ? t('curatedMapping.applying') : t('curatedMapping.apply_mapping')}
@@ -152,7 +152,7 @@ function MappingRow({ mapping, ontologyId, onApplied }: { mapping: Mapping; onto
               <div key={col} className="flex items-center gap-1.5 text-xs bg-gray-50 rounded px-2 py-1">
                 <span className="font-mono text-gray-500">{col}</span>
                 <span className="text-gray-300">→</span>
-                <span className="font-mono text-blue-600">{prop}</span>
+                <span className="font-mono text-brand-7">{prop}</span>
               </div>
             ))}
           </div>
@@ -337,7 +337,7 @@ function LinkDatasetPanel({
         {approvedDatasets.length > 0 && (
           <div className="flex items-center gap-2 text-xs">
             {selectedIds.length > 0 && (
-              <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-medium">
+              <span className="px-2 py-0.5 rounded bg-brand-1 text-brand-7 font-medium">
                 {t('curatedMapping.selected_count', { count: selectedIds.length })}
               </span>
             )}
@@ -376,7 +376,7 @@ function LinkDatasetPanel({
                 value={searchQ}
                 onChange={e => setSearchQ(e.target.value)}
                 placeholder={t('curatedMapping.search_datasets')}
-                className="w-full border rounded-lg pl-8 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                className="w-full border rounded-lg pl-8 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-6/30 focus:border-brand-6"
               />
             </div>
           )}
@@ -389,7 +389,7 @@ function LinkDatasetPanel({
                 <label
                   key={d.id}
                   className={`flex items-center gap-3 px-3 py-2 text-sm cursor-pointer transition-colors ${
-                    checked ? 'bg-blue-50/60' : 'hover:bg-gray-50'
+                    checked ? 'bg-brand-1/60' : 'hover:bg-gray-50'
                   }`}
                 >
                   <input
@@ -397,7 +397,7 @@ function LinkDatasetPanel({
                     checked={checked}
                     disabled={suggesting || saving}
                     onChange={() => toggleDataset(d.id)}
-                    className="rounded border-gray-300 text-black focus:ring-black"
+                    className="rounded border-gray-300 text-black focus:ring-brand-6/30 focus:border-brand-6"
                   />
                   <span className="flex-1 min-w-0 truncate font-medium text-gray-800">{d.name}</span>
                   {d.row_count != null && (
@@ -420,7 +420,7 @@ function LinkDatasetPanel({
               type="button"
               onClick={handleSuggest}
               disabled={suggesting}
-              className="flex items-center gap-1.5 px-4 py-2 border border-black rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50"
+              className="flex items-center gap-1.5 px-4 py-2 border border-brand-6 rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50"
             >
               {suggesting ? <Loader2 size={14} className="animate-spin" /> : null}
               {suggesting && suggestProgress
@@ -439,16 +439,16 @@ function LinkDatasetPanel({
                 {suggestions.map(({ datasetId, datasetName, suggestion }) => (
                   <div key={datasetId} className="border rounded-lg p-3 space-y-2 bg-gray-50/40">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-2.5 text-xs space-y-1 flex-1 min-w-0">
+                      <div className="bg-brand-1 border border-brand-6/25 rounded-lg p-2.5 text-xs space-y-1 flex-1 min-w-0">
                         <p className="text-gray-500 truncate">{datasetName}</p>
-                        <p className="font-medium text-blue-700">
+                        <p className="font-medium text-brand-7">
                           {t('curatedMapping.entity_type_label', { name: suggestion.entity_class })}
                           {suggestion.entity_class_cn && (
-                            <span className="ml-1 text-blue-500">({suggestion.entity_class_cn})</span>
+                            <span className="ml-1 text-brand-6">({suggestion.entity_class_cn})</span>
                           )}
                         </p>
                         {suggestion.primary_key_column && (
-                          <p className="text-blue-600">
+                          <p className="text-brand-7">
                             {t('curatedMapping.primary_key_label')}
                             <span className="font-mono">{suggestion.primary_key_column}</span>
                           </p>
@@ -470,7 +470,7 @@ function LinkDatasetPanel({
                         <div key={fm.column_name} className="flex items-center gap-2 text-xs bg-white border rounded px-2 py-1">
                           <span className="font-mono text-gray-600 w-32 truncate">{fm.column_name}</span>
                           <span className="text-gray-300">→</span>
-                          <span className="font-mono text-blue-600">{fm.property_name}</span>
+                          <span className="font-mono text-brand-7">{fm.property_name}</span>
                           {fm.confidence != null && (
                             <span className="ml-auto text-gray-300">{Math.round(fm.confidence * 100)}%</span>
                           )}
@@ -486,7 +486,7 @@ function LinkDatasetPanel({
                   type="button"
                   onClick={handleSave}
                   disabled={saving}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-black text-white rounded-lg text-sm disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-4 py-2 bg-brand-6 text-white rounded-lg text-sm disabled:opacity-50"
                 >
                   {saving ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle size={13} />}
                   {saving && saveProgress
@@ -576,7 +576,7 @@ export default function CuratedDatasetsTab({ ontologyId }: { ontologyId: string 
               onClick={handleBuildAll}
               disabled={buildingAll}
               title={t('curatedMapping.build_all_hint')}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-black text-white rounded-lg text-sm hover:bg-gray-800 disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-6 text-white rounded-lg text-sm hover:bg-brand-5 disabled:opacity-50"
             >
               {buildingAll ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
               {buildingAll ? t('curatedMapping.building_all') : t('curatedMapping.build_all')}

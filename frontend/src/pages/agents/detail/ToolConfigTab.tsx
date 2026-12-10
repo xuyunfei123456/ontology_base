@@ -262,7 +262,7 @@ export default function ToolConfigTab({ agentId, activeVersion, canEdit, onSaved
 
       {canEdit && (
         <button type="button" disabled={saving || !dirty} onClick={save}
-          className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-gray-800 disabled:opacity-40">
+          className="bg-brand-6 text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-brand-5 disabled:opacity-40">
           {saving ? t('agent.tools.saving', '保存中…') : t('agent.tools.save', '保存')}
         </button>
       )}

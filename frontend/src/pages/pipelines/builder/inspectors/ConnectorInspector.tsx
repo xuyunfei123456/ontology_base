@@ -171,16 +171,16 @@ export default function ConnectorInspector({ config, onChange, readOnly = false 
   if (readOnly) {
     return (
       <div className="space-y-3">
-        <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 text-xs">
-          <p className="text-blue-700 font-medium mb-1">📋 {t('connectorInspector.saved_config_title')}</p>
-          <p className="text-blue-600">{t('connectorInspector.type_label')}: {sourceType === 'file' ? t('connectorInspector.source_file') : (SOURCE_LABEL[sourceType] || sourceType)}</p>
+        <div className="bg-brand-1 border border-blue-100 rounded-lg p-3 text-xs">
+          <p className="text-brand-7 font-medium mb-1">📋 {t('connectorInspector.saved_config_title')}</p>
+          <p className="text-brand-7">{t('connectorInspector.type_label')}: {sourceType === 'file' ? t('connectorInspector.source_file') : (SOURCE_LABEL[sourceType] || sourceType)}</p>
           {sourceType === 'file' && hasStoredFiles && storedFiles.map((f, i: number) => (
-            <p key={i} className="text-blue-500">📄 {f.name} {formatSize(f.size)}</p>
+            <p key={i} className="text-brand-6">📄 {f.name} {formatSize(f.size)}</p>
           ))}
-          {isSqlSource && connectionId && <p className="text-blue-500">{t('connectorInspector.saved_connection_label')}: {connectionId}</p>}
-          {isSqlSource && resource && <p className="text-blue-500">{t('connectorInspector.source_table_label')}: {resource}</p>}
+          {isSqlSource && connectionId && <p className="text-brand-6">{t('connectorInspector.saved_connection_label')}: {connectionId}</p>}
+          {isSqlSource && resource && <p className="text-brand-6">{t('connectorInspector.source_table_label')}: {resource}</p>}
           {sourceType !== 'file' && !isSqlSource && hasDbConfig && Object.entries(cv).filter(([k]) => k !== 'password').map(([k, v]) => (
-            <p key={k} className="text-blue-500">{k}: {String(v).slice(0, 30)}</p>
+            <p key={k} className="text-brand-6">{k}: {String(v).slice(0, 30)}</p>
           ))}
           {!hasStoredFiles && !hasDbConfig && <p className="text-blue-400">{t('connectorInspector.no_config')}</p>}
         </div>
@@ -240,9 +240,9 @@ export default function ConnectorInspector({ config, onChange, readOnly = false 
       {sourceType === 'file' && (
         <div>
           <label className="text-xs text-gray-500 mb-1 block">{t('connectorInspector.upload_label')}</label>
-          <div {...getRootProps()} onClick={open} className={`border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-colors ${isDragActive ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-400'}`}>
+          <div {...getRootProps()} onClick={open} className={`border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-colors ${isDragActive ? 'border-brand-6 bg-brand-1' : 'border-gray-200 hover:border-gray-400'}`}>
             <input {...getInputProps()} /><Upload size={20} className="mx-auto mb-1 text-gray-400" />
-            {uploading ? <p className="text-xs text-blue-500 font-medium">{t('connectorInspector.uploading')}</p> : isDragActive ? <p className="text-xs text-blue-500 font-medium">{t('connectorInspector.drop_release')}</p> : <p className="text-xs text-gray-500">{t('connectorInspector.drop_hint')}<span className="underline ml-0.5">{t('connectorInspector.drop_hint_click')}</span></p>}
+            {uploading ? <p className="text-xs text-brand-6 font-medium">{t('connectorInspector.uploading')}</p> : isDragActive ? <p className="text-xs text-brand-6 font-medium">{t('connectorInspector.drop_release')}</p> : <p className="text-xs text-gray-500">{t('connectorInspector.drop_hint')}<span className="underline ml-0.5">{t('connectorInspector.drop_hint_click')}</span></p>}
             <p className="text-[10px] text-gray-400 mt-1">{t('connectorInspector.drop_formats_hint')}</p>
           </div>
           {uploadError && <p className="text-xs text-red-500 mt-1">{uploadError}</p>}

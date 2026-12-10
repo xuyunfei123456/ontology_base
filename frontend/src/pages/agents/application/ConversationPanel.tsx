@@ -185,7 +185,7 @@ export default function ConversationPanel({
         {messages.map((m, i) => (
           <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             {m.role === 'user' ? (
-              <div className="max-w-[75%] rounded-lg px-3 py-2 text-sm bg-blue-600 text-white whitespace-pre-wrap">
+              <div className="max-w-[75%] rounded-lg px-3 py-2 text-sm bg-brand-6 text-white whitespace-pre-wrap">
                 {displayContent(m.content)}
               </div>
             ) : (
@@ -231,7 +231,7 @@ export default function ConversationPanel({
               className="flex-1 border rounded-lg px-3 py-2 text-sm"
               placeholder={t('agent.app.clarify_answer', '回答…')} />
             <button type="button" onClick={() => { onAnswerClarification(clarificationAnswer.trim()); setClarificationAnswer('') }}
-              className="px-3 py-2 text-sm bg-black text-white rounded-lg disabled:opacity-40"
+              className="px-3 py-2 text-sm bg-brand-6 text-white rounded-lg disabled:opacity-40"
               disabled={!clarificationAnswer.trim()}>
               {t('agent.app.answer', '回答')}
             </button>
@@ -328,7 +328,7 @@ export default function ConversationPanel({
           className="flex-1 border rounded-lg px-3 py-2 text-sm"
           placeholder={t('agent.app.message', '输入消息…')} />
         <button type="button" data-testid="conversation-send" onClick={submit}
-          className="px-4 py-2 text-sm bg-black text-white rounded-lg disabled:opacity-40"
+          className="px-4 py-2 text-sm bg-brand-6 text-white rounded-lg disabled:opacity-40"
           disabled={!draft.trim() || stream.phase === 'streaming'}>
           {t('agent.app.send', 'Send')}
         </button>

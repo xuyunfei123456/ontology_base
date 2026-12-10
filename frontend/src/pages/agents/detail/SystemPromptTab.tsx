@@ -142,7 +142,7 @@ export default function SystemPromptTab({ agentId, activeVersion, canEdit, onSav
 
       {canEdit && (
         <button type="button" disabled={saving || !dirty} onClick={save}
-          className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-gray-800 disabled:opacity-40">
+          className="bg-brand-6 text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-brand-5 disabled:opacity-40">
           {saving ? t('agent.prompt.saving', '保存中…') : t('agent.prompt.save', '保存')}
         </button>
       )}

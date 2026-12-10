@@ -24,7 +24,7 @@ function ChipEditor({
   const { t } = useTranslation()
   const [addId, setAddId] = useState('')
   const cls = {
-    blue:   { chip: 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100', del: 'text-blue-400 hover:text-blue-700' },
+    blue:   { chip: 'bg-brand-1 text-brand-7 border-brand-6/25 hover:bg-[#EDE9FE]', del: 'text-blue-400 hover:text-brand-6' },
     orange: { chip: 'bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100', del: 'text-orange-400 hover:text-orange-700' },
     purple: { chip: 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100', del: 'text-purple-400 hover:text-purple-700' },
   }[color]
@@ -65,7 +65,7 @@ function ChipEditor({
             ))}
           </select>
           <button disabled={!addId} onClick={() => { if (addId) { onAdd(addId); setAddId('') } }}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-black text-white rounded-lg text-xs disabled:opacity-40">
+            className="flex items-center gap-1 px-2.5 py-1.5 bg-brand-6 text-white rounded-lg text-xs disabled:opacity-40">
             <Plus size={12} /> {t('detailPage.add')}
           </button>
         </div>
@@ -212,7 +212,7 @@ export default function LogicDetailPage() {
                 <X size={14} /> {t('common.cancel')}
               </button>
               <button onClick={handleSubmit(onSubmit)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-black text-white rounded-lg text-sm">
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-6 text-white rounded-lg text-sm">
                 <Save size={14} /> {t('common.save')}
               </button>
             </>
@@ -339,7 +339,7 @@ export default function LogicDetailPage() {
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold">{t('actionDetail.related_entities_title')}</h3>
           <button onClick={() => setEntitiesEditing(v => !v)}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border ${entitiesEditing ? 'bg-black text-white border-black' : 'text-gray-500 hover:bg-gray-50'}`}>
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border ${entitiesEditing ? 'bg-brand-6 text-white border-brand-6' : 'text-gray-500 hover:bg-gray-50'}`}>
             {entitiesEditing ? <><Check size={11} /> {t('detailPage.done')}</> : <><Pencil size={11} /> {t('common.edit')}</>}
           </button>
         </div>
@@ -358,7 +358,7 @@ export default function LogicDetailPage() {
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold">{t('logicDetail.related_actions_title')}</h3>
           <button onClick={() => setActionsEditing(v => !v)}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border ${actionsEditing ? 'bg-black text-white border-black' : 'text-gray-500 hover:bg-gray-50'}`}>
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border ${actionsEditing ? 'bg-brand-6 text-white border-brand-6' : 'text-gray-500 hover:bg-gray-50'}`}>
             {actionsEditing ? <><Check size={11} /> {t('detailPage.done')}</> : <><Pencil size={11} /> {t('common.edit')}</>}
           </button>
         </div>
@@ -374,7 +374,7 @@ export default function LogicDetailPage() {
 
       {/* Delete Confirm Dialog */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-[#14141A]/45 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl shadow-lg p-6 w-80">
             <h3 className="font-semibold mb-2">{t('common.confirm_delete')}</h3>
             <p className="text-sm text-gray-600 mb-4">{t('logic.delete_confirm', { name: rule.name_cn })}</p>

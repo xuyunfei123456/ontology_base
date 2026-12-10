@@ -28,7 +28,7 @@ export default function ApprovalsPage() {
         {TABS.map(tab => (
           <button key={tab.key} type="button" onClick={() => setActiveTab(tab.key)}
             data-testid={`approvals-tab-${tab.key}`}
-            className={`px-4 py-2 text-sm border-b-2 ${activeTab === tab.key ? 'border-black font-medium' : 'border-transparent text-gray-500 hover:text-black'}`}>
+            className={`px-4 py-2 text-sm border-b-2 ${activeTab === tab.key ? 'border-brand-6 font-medium' : 'border-transparent text-gray-500 hover:text-black'}`}>
             {t(tab.labelKey, tab.fallback)}
           </button>
         ))}

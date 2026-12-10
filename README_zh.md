@@ -1,26 +1,10 @@
-# Ontexus
+# ELKM4AI
 
 **[English Documentation](./README.md)**
 
 一个轻量级、借鉴 Palantir Foundry 设计的领域本体构建平台。接入数据源,经过可视化转换管道处理,将清洗后的数据集映射为实体类型,最终生成可探索的知识图谱——包含实体、关系、逻辑规则与可执行动作。
 
-
-## 为什么叫 "Ontexus"?
-
-**Ontexus = Ontology + Nexus。**
-
-- **Ont- / Onto-** → Ontology —— 本体、本体论,企业的业务语义模型
-- **Nexus** → 连接点、枢纽,多个事物汇聚之处
-
-Ontexus 并不只是一个知识图谱工具。Ontology 是 Agent 与企业真实业务世界之间的中间层:
-
-```
-数据 / 知识 → Ontology → Context → 逻辑 / 动作 → Agent
-```
-
-这里的 "nexus" 强调的不是图本身,而是连接——把业务对象、关系、规则、动作、上下文和 Agent 连接在一起。
-
-**Ontexus:连接企业知识、业务逻辑与 AI Agent 的本体枢纽。** 我们想做的是企业领域知识的Agent Infra。
+**连接企业知识、业务逻辑与 AI Agent 的本体枢纽。** 一个企业领域知识的Agent Infra。
 
 ---
 
@@ -35,7 +19,7 @@ Ontexus 并不只是一个知识图谱工具。Ontology 是 Agent 与企业真�
 
 本体是特定领域知识的形式化表示——一套共享的概念词汇及概念间的关系。它是把原始数据变成机器可读、可查询知识的结构化骨架。
 
-在 Ontexus 中,每个本体由以下构件组成:
+在 ELKM4AI 中,每个本体由以下构件组成:
 
 | 构件 | 含义 | 示例 |
 |---|---|---|
@@ -107,8 +91,7 @@ Ontexus 并不只是一个知识图谱工具。Ontology 是 Agent 与企业真�
 ### 方式一 — Docker Compose(完整 v2 栈)
 
 ```bash
-git clone https://github.com/jingw2/ontexus.git
-cd ontexus
+cd ELKM4AI
 cp .env.example .env          # 生产环境务必修改密钥
 docker compose -f docker-compose.v2.yml up --build
 ```
@@ -188,7 +171,7 @@ src/test/e2e/runtime-governance.spec.ts`；它依赖该套件配置的服务，�
 ## 项目结构
 
 ```
-ontexus/
+ELKM4AI/
 ├── backend/
 │   ├── alembic/               # 数据库迁移 (0001_full_baseline 覆盖全部表)
 │   ├── app/
@@ -228,7 +211,7 @@ ontexus/
 
 ```env
 ENVIRONMENT=development        # 设为 production 时, 默认密钥未修改将拒绝启动
-DATABASE_URL=sqlite:///./ontexus.db
+DATABASE_URL=sqlite:///./ELKM4AI.db
 SECRET_KEY=change-me
 ENCRYPTION_KEY=                # Fernet 密钥, 用于加密存储的 API Key
 FIRST_ADMIN_USER=admin

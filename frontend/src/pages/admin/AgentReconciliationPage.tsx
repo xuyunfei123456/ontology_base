@@ -155,7 +155,7 @@ export default function AgentReconciliationPage() {
                       {t('agent.recon.retry', 'Retry')}
                     </button>
                     <button type="button" disabled={!evidence.trim() || resolving} onClick={() => resolveCase(record, 'succeeded')}
-                      className="px-3 py-1 text-xs bg-black text-white rounded disabled:opacity-40" data-testid="resolve-succeeded">
+                      className="px-3 py-1 text-xs bg-brand-6 text-white rounded disabled:opacity-40" data-testid="resolve-succeeded">
                       {t('agent.recon.succeeded', 'Confirmed result')}
                     </button>
                     <button type="button" disabled={!evidence.trim() || resolving} onClick={() => resolveCase(record, 'failed')}

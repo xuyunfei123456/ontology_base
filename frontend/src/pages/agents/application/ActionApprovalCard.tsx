@@ -119,7 +119,7 @@ export default function ActionApprovalCard(
       ) : isDesignated ? (
         <div className="mt-3 flex gap-2">
           <button type="button" disabled={resolving} onClick={() => decide('approved')}
-            className="px-3 py-1 text-xs bg-black text-white rounded disabled:opacity-40" data-testid="approve-action">
+            className="px-3 py-1 text-xs bg-brand-6 text-white rounded disabled:opacity-40" data-testid="approve-action">
             {t('agent.app.approve', 'Approve')}
           </button>
           <button type="button" disabled={resolving} onClick={() => decide('rejected')}
@@ -338,7 +338,7 @@ export function GovernedPlanPanel(
         {GOVERNED_PLAN_BRANCHES.map(branch => (
           <button key={branch} type="button" data-testid={`high-risk-plan-create-${branch}`}
             onClick={() => { setActiveBranch(branch); setError('') }}
-            className={`px-3 py-1 text-xs border rounded ${activeBranch === branch ? 'bg-black text-white' : 'hover:bg-gray-50'}`}>
+            className={`px-3 py-1 text-xs border rounded ${activeBranch === branch ? 'bg-brand-6 text-white' : 'hover:bg-gray-50'}`}>
             {branch}
           </button>
         ))}
@@ -359,7 +359,7 @@ export function GovernedPlanPanel(
       </div>
 
       <button type="button" data-testid="high-risk-plan-submit" disabled={!canSubmit} onClick={submitPlan}
-        className="px-3 py-1.5 text-xs bg-black text-white rounded disabled:opacity-40">
+        className="px-3 py-1.5 text-xs bg-brand-6 text-white rounded disabled:opacity-40">
         {t('agent.app.submit_plan', 'Submit plan')}
       </button>
 
@@ -399,7 +399,7 @@ export function GovernedPlanPanel(
           {decidingBranch === 'approved' && (
             <button type="button" data-testid="approve-action" disabled={busy}
               onClick={() => decide('approved', 'approved')}
-              className="px-3 py-1 text-xs bg-black text-white rounded disabled:opacity-40">
+              className="px-3 py-1 text-xs bg-brand-6 text-white rounded disabled:opacity-40">
               {t('agent.app.approve', 'Approve')}
             </button>
           )}

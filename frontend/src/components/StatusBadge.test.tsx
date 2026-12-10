@@ -8,7 +8,7 @@ describe('StatusBadge', () => {
     render(<StatusBadge status="published" />)
     expect(screen.getByText('已发布')).toBeTruthy()
     const badge = screen.getByText('已发布')
-    expect(badge.className).toContain('bg-emerald-100')
+    expect(badge.className).toContain('bg-brand-1')
   })
 
   it('falls back to the raw status when no label exists', () => {

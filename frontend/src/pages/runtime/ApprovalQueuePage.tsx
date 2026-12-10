@@ -33,7 +33,7 @@ export default function ApprovalQueuePage() {
           placeholder={t('runtime.approvals.plan_id_placeholder', 'Plan ID')}
           data-testid="approval-queue-plan-id" className="border rounded px-2 py-1 text-sm flex-1" />
         <button type="button" onClick={open} data-testid="approval-queue-open"
-          className="px-3 py-1.5 text-xs bg-black text-white rounded">
+          className="px-3 py-1.5 text-xs bg-brand-6 text-white rounded">
           {t('runtime.approvals.open', 'Open plan')}
         </button>
       </div>

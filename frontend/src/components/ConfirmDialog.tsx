@@ -1,4 +1,14 @@
 import { useTranslation } from 'react-i18next'
+import { AlertTriangle } from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  Button,
+} from '@/components/ui'
 
 interface Props {
   open: boolean
@@ -12,18 +22,34 @@ interface Props {
 
 export default function ConfirmDialog({ open, title, message, onConfirm, onCancel, confirmLabel, error }: Props) {
   const { t } = useTranslation()
-  if (!open) return null
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-lg p-6 w-96">
-        <h3 className="font-semibold text-lg mb-2">{title}</h3>
-        <p className="text-gray-600 text-sm mb-6">{message}</p>
-        {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
-        <div className="flex justify-end gap-3">
-          <button onClick={onCancel} className="px-4 py-2 border rounded-lg text-sm hover:bg-gray-50">{t('common.cancel')}</button>
-          <button onClick={onConfirm} className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700">{confirmLabel ?? t('common.confirm_delete')}</button>
+    <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) onCancel() }}>
+      <DialogContent className="max-w-md" hideClose>
+        <DialogHeader className="border-b-0 pb-2">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF3B30]/[0.1] text-[#D70015] shrink-0">
+              <AlertTriangle size={18} strokeWidth={1.75} />
+            </span>
+            <DialogTitle className="pr-0">{title}</DialogTitle>
+          </div>
+        </DialogHeader>
+        <div className="px-6 pb-5 pt-1">
+          <DialogDescription>{message}</DialogDescription>
+          {error && (
+            <p className="text-[#D70015] text-xs mt-3 bg-[#FF3B30]/[0.07] border border-[#FF3B30]/20 rounded-xl px-3 py-2">
+              {error}
+            </p>
+          )}
         </div>
-      </div>
-    </div>
+        <DialogFooter>
+          <Button variant="secondary" size="sm" onClick={onCancel}>
+            {t('common.cancel')}
+          </Button>
+          <Button variant="destructive" size="sm" onClick={onConfirm}>
+            {confirmLabel ?? t('common.confirm_delete')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

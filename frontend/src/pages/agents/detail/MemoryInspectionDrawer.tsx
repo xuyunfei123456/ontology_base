@@ -155,7 +155,7 @@ export default function MemoryInspectionDrawer({ open, onClose, agentId }: Props
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 bg-black/30 z-40" onClick={onClose}>
+    <div className="fixed inset-0 bg-[#14141A]/45 z-40" onClick={onClose}>
       <div
         role="dialog"
         aria-label={t('agent.memory.inspection_title', '记忆检查')}
@@ -211,7 +211,7 @@ export default function MemoryInspectionDrawer({ open, onClose, agentId }: Props
                     <div className="flex gap-2">
                       <button type="button" disabled={busyId === memory.id}
                         onClick={() => handleConfirm(memory.id)}
-                        className="px-3 py-1 text-xs bg-black text-white rounded disabled:opacity-40"
+                        className="px-3 py-1 text-xs bg-brand-6 text-white rounded disabled:opacity-40"
                         data-testid={`memory-confirm-${memory.id}`}>
                         {t('agent.memory.confirm', 'Confirm')}
                       </button>
@@ -237,7 +237,7 @@ export default function MemoryInspectionDrawer({ open, onClose, agentId }: Props
                     <div className="flex gap-2">
                       <button type="button" disabled={busyId === memory.id}
                         onClick={() => handleSave(memory.id)}
-                        className="px-3 py-1 text-xs bg-black text-white rounded disabled:opacity-40"
+                        className="px-3 py-1 text-xs bg-brand-6 text-white rounded disabled:opacity-40"
                         data-testid={`memory-save-${memory.id}`}>
                         {t('agent.memory.save', 'Save')}
                       </button>

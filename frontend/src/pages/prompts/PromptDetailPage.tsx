@@ -124,7 +124,7 @@ export default function PromptDetailPage() {
             <label className="block text-sm font-medium">{t('prompt.content_label')}</label>
             {isCreate && (
               <button type="button" onClick={handleGenerate} disabled={generating}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg text-xs font-medium transition-colors">
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-6 hover:bg-brand-5 disabled:opacity-50 text-white rounded-lg text-xs font-medium transition-colors">
                 <Wand2 size={13} />
                 {generating ? t('prompt.generating') : t('prompt.generate_btn')}
               </button>
@@ -142,7 +142,7 @@ export default function PromptDetailPage() {
         <div className="flex justify-end gap-3 pt-2 border-t">
           <button type="button" onClick={() => navigate('/prompts')} className="px-4 py-2 border rounded-lg text-sm">{t('common.cancel')}</button>
           <button type="submit" disabled={isPending}
-            className="px-4 py-2 bg-black text-white rounded-lg text-sm disabled:opacity-50">
+            className="px-4 py-2 bg-brand-6 text-white rounded-lg text-sm disabled:opacity-50">
             {isPending ? t('prompt.saving') : t('common.save')}
           </button>
         </div>

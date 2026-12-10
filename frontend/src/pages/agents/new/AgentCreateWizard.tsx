@@ -247,7 +247,7 @@ export default function AgentCreateWizard() {
         <div className="flex gap-3">
           <button type="submit" data-testid="agent-create-submit"
             disabled={saving || !name.trim() || !modelId || createdAgentId !== null}
-            className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-gray-800 disabled:opacity-40">
+            className="bg-brand-6 text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-brand-5 disabled:opacity-40">
             {saving ? t('agent.create.saving', '创建中…') : t('agent.create.submit', '创建')}
           </button>
           <button type="button" onClick={() => navigate('/agents')}

@@ -249,7 +249,7 @@ function RefreshOperationsContent({ sourceId }: { sourceId?: string }) {
       {error && <p className="mt-2 text-sm text-red-600" role="alert">{error}</p>}
 
       <button type="button" disabled={busy} onClick={() => void triggerRun()}
-        data-testid="trigger-refresh-run" className="px-3 py-1.5 text-xs bg-black text-white rounded disabled:opacity-40 mb-4">
+        data-testid="trigger-refresh-run" className="px-3 py-1.5 text-xs bg-brand-6 text-white rounded disabled:opacity-40 mb-4">
         {t('runtime.refresh.trigger', 'Trigger refresh')}
       </button>
 
@@ -265,7 +265,7 @@ function RefreshOperationsContent({ sourceId }: { sourceId?: string }) {
             data-testid="refresh-schedule-timezone" className="mt-1 w-full border rounded px-2 py-1" />
         </label>
         <button type="submit" disabled={busy || !cronExpr} data-testid="refresh-schedule-submit"
-          className="px-3 py-1.5 bg-black text-white rounded disabled:opacity-40">
+          className="px-3 py-1.5 bg-brand-6 text-white rounded disabled:opacity-40">
           {t('runtime.refresh.schedule_submit', 'Update schedule')}
         </button>
       </form>

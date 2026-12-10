@@ -91,7 +91,7 @@ export default function OutputInspector({
 
       {/* Data Detail Modal */}
       {modalData && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[60]" onClick={() => setModalData(null)}>
+        <div className="fixed inset-0 bg-[#14141A]/45 flex items-center justify-center z-[60]" onClick={() => setModalData(null)}>
           <div className="bg-white rounded-xl shadow-lg w-[90vw] max-w-4xl max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 py-4 border-b shrink-0">
               <div>

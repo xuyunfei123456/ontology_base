@@ -10,7 +10,7 @@ export default function CapabilityDrawer({ open, onClose, capabilities }: Props)
   const { t } = useTranslation()
   if (!open) return null
   return (
-    <div className="fixed inset-0 bg-black/30 z-40" onClick={onClose}>
+    <div className="fixed inset-0 bg-[#14141A]/45 z-40" onClick={onClose}>
       <div
         role="dialog"
         aria-label={t('agent.tools.capabilities', '能力')}

@@ -10,6 +10,17 @@ import curatedApi from '@/api/v2/curated'
 import type { CuratedDataset } from '@/api/v2/curated'
 import CuratedDetailPanel from './CuratedDetailPanel'
 import ConfirmDialog from '@/components/ConfirmDialog'
+import {
+  Card,
+  Input,
+  TableContainer,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui'
 
 interface Row {
   pipelineId: string
@@ -21,15 +32,15 @@ interface Row {
 }
 
 const STATUS_ICON = (status: string) => {
-  if (status === 'approved') return <CheckCircle size={13} className="text-green-500" />
-  if (status === 'rejected') return <AlertTriangle size={13} className="text-red-400" />
-  return <Clock size={13} className="text-yellow-400" />
+  if (status === 'approved') return <CheckCircle size={13} strokeWidth={1.75} className="text-[#1A7F37]" />
+  if (status === 'rejected') return <AlertTriangle size={13} strokeWidth={1.75} className="text-[#D70015]" />
+  return <Clock size={13} strokeWidth={1.75} className="text-[#B25000]" />
 }
 
 const STATUS_STYLE: Record<string, string> = {
-  pending_review: 'bg-yellow-50 text-yellow-700 border-yellow-200',
-  approved:       'bg-green-50 text-green-700 border-green-200',
-  rejected:       'bg-red-50 text-red-600 border-red-200',
+  pending_review: 'bg-[#FF9500]/[0.12] text-[#B25000]',
+  approved:       'bg-[#34C759]/[0.12] text-[#1A7F37]',
+  rejected:       'bg-[#FF3B30]/[0.1] text-[#D70015]',
 }
 
 export default function StructuredDataPage() {
@@ -42,13 +53,8 @@ export default function StructuredDataPage() {
   const [pipelineFilter, setPipelineFilter] = useState('')
   const [curatedFilter, setCuratedFilter] = useState('')
 
-  // Panel state
   const [panelRow, setPanelRow] = useState<Row | null>(null)
-
-  // Quick approve
   const [approvingId, setApprovingId] = useState<string | null>(null)
-
-  // Quick delete
   const [deleteRow, setDeleteRow] = useState<Row | null>(null)
   const [deleting, setDeleting] = useState(false)
 
@@ -64,8 +70,6 @@ export default function StructuredDataPage() {
 
   useEffect(() => { load() }, [])
 
-  // Join all live curated datasets with their producing pipelines so /data overview
-  // and /data/structured always show the exact same live datasets (including earlier runs).
   const allRows = useMemo<Row[]>(() => {
     const pipelineById = new Map(pipelines.map(pl => [pl.id, pl]))
     const pipelineByCuratedId = new Map<string, Pipeline>()
@@ -169,88 +173,100 @@ export default function StructuredDataPage() {
     }
   }
 
-  if (loading) return <p className="text-gray-400 text-sm p-6">{t('common.loading')}</p>
+  if (loading) return <p className="text-ink-disabled text-sm p-6">{t('common.loading')}</p>
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold">{t('data.structured_title')}</h2>
-        <p className="text-sm text-gray-400 mt-0.5">{t('data.structured_subtitle')}</p>
+        <h2 className="text-[26px] font-semibold tracking-tight text-ink-primary leading-tight">
+          {t('data.structured_title')}
+        </h2>
+        <p className="text-[13px] text-ink-secondary mt-1">{t('data.structured_subtitle')}</p>
       </div>
 
       {/* Filters */}
-      <div className="flex gap-3 flex-wrap">
+      <Card className="p-3.5 flex gap-3 flex-wrap items-center">
         <div className="relative">
-          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
+          <Search size={14} strokeWidth={1.75} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-disabled pointer-events-none" />
+          <Input
             value={pipelineFilter}
             onChange={e => setPipelineFilter(e.target.value)}
             placeholder={t('data.filter_pipeline')}
-            className="pl-8 pr-7 py-1.5 border rounded-lg text-sm w-60"
+            className="h-8 pl-8 pr-7 text-xs w-60"
           />
           {pipelineFilter && (
-            <button onClick={() => setPipelineFilter('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-black">
-              <X size={12} />
+            <button
+              type="button"
+              onClick={() => setPipelineFilter('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-disabled hover:text-ink-primary"
+            >
+              <X size={13} strokeWidth={1.75} />
             </button>
           )}
         </div>
         <div className="relative">
-          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
+          <Search size={14} strokeWidth={1.75} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-disabled pointer-events-none" />
+          <Input
             value={curatedFilter}
             onChange={e => setCuratedFilter(e.target.value)}
             placeholder={t('data.filter_curated')}
-            className="pl-8 pr-7 py-1.5 border rounded-lg text-sm w-60"
+            className="h-8 pl-8 pr-7 text-xs w-60"
           />
           {curatedFilter && (
-            <button onClick={() => setCuratedFilter('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-black">
-              <X size={12} />
+            <button
+              type="button"
+              onClick={() => setCuratedFilter('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-disabled hover:text-ink-primary"
+            >
+              <X size={13} strokeWidth={1.75} />
             </button>
           )}
         </div>
-        <span className="text-xs text-gray-400 self-center">{t('data.row_count_summary', { count: filtered.length })}</span>
-      </div>
+        <span className="text-xs tabular-nums text-ink-disabled ml-auto">
+          {t('data.row_count_summary', { count: filtered.length })}
+        </span>
+      </Card>
 
       {/* Table */}
       {allRows.length === 0 ? (
-        <div className="border-2 border-dashed rounded-xl p-12 text-center text-gray-400">
+        <Card className="p-14 text-center text-ink-disabled">
           <p className="text-sm font-medium">{t('data.empty')}</p>
-        </div>
+        </Card>
       ) : filtered.length === 0 ? (
-        <div className="border rounded-xl p-8 text-center text-gray-400 text-sm">{t('data.no_match')}</div>
+        <Card className="p-10 text-center text-ink-disabled text-sm">{t('data.no_match')}</Card>
       ) : (
-        <div className="border rounded-xl overflow-hidden bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b">
-              <tr>
-                <th className="text-left px-4 py-2.5 font-medium text-gray-600 text-xs">{t('data.col_pipeline_id')}</th>
-                <th className="text-left px-4 py-2.5 font-medium text-gray-600 text-xs">{t('data.col_pipeline_name')}</th>
-                <th className="text-left px-4 py-2.5 font-medium text-gray-600 text-xs">{t('data.col_domain')}</th>
-                <th className="text-left px-4 py-2.5 font-medium text-gray-600 text-xs">{t('data.col_curated_name')}</th>
-                <th className="text-left px-4 py-2.5 font-medium text-gray-600 text-xs">{t('data.col_curated_status')}</th>
-                <th className="px-4 py-2.5 text-gray-600 text-xs text-right">{t('data.col_actions')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+        <TableContainer>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>{t('data.col_pipeline_id')}</TableHead>
+                <TableHead>{t('data.col_pipeline_name')}</TableHead>
+                <TableHead>{t('data.col_domain')}</TableHead>
+                <TableHead>{t('data.col_curated_name')}</TableHead>
+                <TableHead>{t('data.col_curated_status')}</TableHead>
+                <TableHead className="text-right">{t('data.col_actions')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {filtered.map((row, idx) => (
-                <tr
+                <TableRow
                   key={`${row.pipelineId}-${row.curatedId}-${idx}`}
                   onClick={() => row.curatedId && setPanelRow(row)}
-                  className={`transition-colors ${row.curatedId ? 'cursor-pointer hover:bg-gray-50' : 'opacity-60'}`}
+                  className={row.curatedId ? 'cursor-pointer' : 'opacity-60'}
                 >
-                  <td className="px-4 py-3 font-mono text-xs text-gray-400" title={row.pipelineId}>
+                  <TableCell className="font-mono text-xs text-ink-disabled" title={row.pipelineId}>
                     {row.pipelineId.slice(0, 8)}
-                  </td>
-                  <td className="px-4 py-3 font-medium text-gray-800 max-w-[160px] truncate">
+                  </TableCell>
+                  <TableCell className="font-medium text-ink-primary max-w-[160px] truncate">
                     {row.pipelineName}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-gray-500">{row.domain}</td>
-                  <td className="px-4 py-3 text-xs text-gray-700 max-w-[200px] truncate" title={row.curatedName}>
+                  </TableCell>
+                  <TableCell className="text-xs text-ink-secondary">{row.domain}</TableCell>
+                  <TableCell className="text-xs text-ink-primary max-w-[200px] truncate" title={row.curatedName}>
                     {row.curatedName}
-                  </td>
-                  <td className="px-4 py-3">
+                  </TableCell>
+                  <TableCell>
                     {row.curatedStatus ? (
-                      <span className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border ${STATUS_STYLE[row.curatedStatus] || 'bg-gray-100 text-gray-600 border-gray-200'}`}>
+                      <span className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full font-medium ${STATUS_STYLE[row.curatedStatus] || 'bg-black/[0.04] text-ink-secondary'}`}>
                         {STATUS_ICON(row.curatedStatus)}
                         {row.curatedStatus === 'pending_review' ? t('data.status_pending')
                           : row.curatedStatus === 'approved' ? t('data.status_approved')
@@ -258,54 +274,51 @@ export default function StructuredDataPage() {
                           : row.curatedStatus}
                       </span>
                     ) : (
-                      <span className="text-xs text-gray-300">—</span>
+                      <span className="text-xs text-ink-disabled">—</span>
                     )}
-                  </td>
-                  <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
+                  </TableCell>
+                  <TableCell className="text-right" onClick={e => e.stopPropagation()}>
                     <div className="flex items-center gap-1 justify-end">
-                      {/* 快捷批准 */}
                       {row.curatedId && row.curatedStatus !== 'approved' && (
                         <button
+                          type="button"
                           onClick={e => handleQuickApprove(e, row)}
                           disabled={approvingId === row.curatedId}
-                          className="p-1.5 rounded hover:bg-green-50 text-gray-400 hover:text-green-600 disabled:opacity-50"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg hover:bg-[#34C759]/[0.12] text-ink-disabled hover:text-[#1A7F37] disabled:opacity-50 transition-colors"
                           title={t('data.approve_title')}
                         >
                           {approvingId === row.curatedId
-                            ? <Loader2 size={13} className="animate-spin" />
-                            : <CheckCircle size={13} />}
+                            ? <Loader2 size={14} className="animate-spin" />
+                            : <CheckCircle size={14} strokeWidth={1.75} />}
                         </button>
                       )}
-
-                      {/* 打开 Pipeline */}
                       <button
+                        type="button"
                         onClick={() => navigate(`/data/pipelines/${row.pipelineId}`)}
-                        className="p-1.5 rounded hover:bg-gray-100 text-gray-400 hover:text-black"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg hover:bg-brand-6/[0.08] text-ink-disabled hover:text-brand-7 transition-colors"
                         title={t('data.open_pipeline')}
                       >
-                        <ExternalLink size={13} />
+                        <ExternalLink size={14} strokeWidth={1.75} />
                       </button>
-
-                      {/* 快捷删除 */}
                       {row.curatedId && (
                         <button
+                          type="button"
                           onClick={() => setDeleteRow(row)}
-                          className="p-1.5 rounded hover:bg-red-50 text-gray-400 hover:text-red-500"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg hover:bg-[#FF3B30]/[0.08] text-ink-disabled hover:text-[#D70015] transition-colors"
                           title={t('data.delete_title')}
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={14} strokeWidth={1.75} />
                         </button>
                       )}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableContainer>
       )}
 
-      {/* Detail panel */}
       {panelRow && (
         <CuratedDetailPanel
           datasetId={panelRow.curatedId}
@@ -318,7 +331,6 @@ export default function StructuredDataPage() {
         />
       )}
 
-      {/* Quick delete confirm */}
       <ConfirmDialog
         open={!!deleteRow}
         title={t('data.delete_dataset_title')}

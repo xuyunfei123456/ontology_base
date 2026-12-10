@@ -73,7 +73,7 @@ export default function McpWriteRequestsPage() {
                   </dl>
                   <div className="flex gap-2">
                     <button type="button" disabled={resolving} onClick={() => resolve(item.id, 'approve')}
-                      className="px-3 py-1 text-xs bg-black text-white rounded disabled:opacity-40" data-testid="mcp-write-request-approve">
+                      className="px-3 py-1 text-xs bg-brand-6 text-white rounded disabled:opacity-40" data-testid="mcp-write-request-approve">
                       {t('mcp.approve')}
                     </button>
                     <button type="button" disabled={resolving} onClick={() => resolve(item.id, 'reject')}

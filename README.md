@@ -1,25 +1,10 @@
-# Ontexus
+# ELKM4AI
 
 **[中文文档](./README_zh.md)**
 
 A lightweight, Palantir Foundry-inspired platform for building domain ontologies from raw data. Connect your data sources, run them through a visual transform pipeline, map curated datasets to entity types, and explore the resulting knowledge graph — complete with entities, relations, logic rules, and executable actions.
 
-## Why "Ontexus"?
-
-**Ontexus = Ontology + Nexus.**
-
-- **Ont-/Onto-** → Ontology — the business-semantic model: entities, relations, rules, actions
-- **Nexus** → a connection point, a hub, the place where things converge
-
-Ontexus isn't just a knowledge-graph tool. The Ontology is the middle layer between an Agent and an enterprise's real business world:
-
-```
-Data / Knowledge → Ontology → Context → Logic / Actions → Agent
-```
-
-The "nexus" isn't about the graph itself — it's about the connections: business objects, relations, rules, actions, context, and Agents, all meeting at one semantic layer.
-
-**Ontexus = the Ontology Nexus for enterprise Agents.**
+**ELKM4AI = the Ontology Nexus for enterprise Agents.**
 
 What we want to do is Enterprise Domain-Level Agent Infra. 
 
@@ -36,7 +21,7 @@ Two build paths are supported:
 
 An ontology is a formal representation of knowledge in a specific domain — a shared vocabulary of concepts and the relationships between them. Think of it as the structured backbone that turns raw data into machine-readable, queryable knowledge.
 
-In Ontexus, every ontology is made of these building blocks:
+In ELKM4AI, every ontology is made of these building blocks:
 
 | Building Block | What it captures | Example |
 |---|---|---|
@@ -113,8 +98,7 @@ For a deep dive into the Ontology-as-a-Service architecture — including Object
 ### Option 1 — Docker Compose (full v2 stack)
 
 ```bash
-git clone https://github.com/jingw2/ontexus.git
-cd ontexus
+cd ELKM4AI
 cp .env.example .env          # edit secrets before production use
 docker compose -f docker-compose.v2.yml up --build
 ```
@@ -198,7 +182,7 @@ For the **Simple LLM Extraction** path: create an ontology in `simple_llm` mode,
 ## Project Structure
 
 ```
-ontexus/
+ELKM4AI/
 ├── backend/
 │   ├── alembic/               # DB migrations (0001_full_baseline covers all tables)
 │   ├── app/
@@ -238,7 +222,7 @@ See `.env.example` for the full list. Key settings:
 
 ```env
 ENVIRONMENT=development        # "production" enforces non-default secrets at startup
-DATABASE_URL=sqlite:///./ontexus.db
+DATABASE_URL=sqlite:///./ELKM4AI.db
 SECRET_KEY=change-me
 ENCRYPTION_KEY=                # Fernet key for encrypting stored API keys
 FIRST_ADMIN_USER=admin

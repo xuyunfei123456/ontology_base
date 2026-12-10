@@ -208,7 +208,7 @@ const STEP_STATUS_STYLE: Record<string, string> = {
   done:    'bg-green-50 border-green-200 text-green-700',
   skipped: 'bg-gray-50 border-gray-200 text-gray-500',
   failed:  'bg-red-50 border-red-200 text-red-600',
-  pending: 'bg-blue-50 border-blue-200 text-blue-600',
+  pending: 'bg-brand-1 border-brand-6/25 text-brand-7',
 }
 
 const STEP_STATUS_ICON: Record<string, React.ReactNode> = {
@@ -219,7 +219,7 @@ const STEP_STATUS_ICON: Record<string, React.ReactNode> = {
 }
 
 const ROUTE_STYLE: Record<string, string> = {
-  A: 'bg-blue-50 text-blue-700 border-blue-200',
+  A: 'bg-brand-1 text-brand-7 border-brand-6/25',
   B: 'bg-amber-50 text-amber-700 border-amber-200',
   C: 'bg-purple-50 text-purple-700 border-purple-200',
 }
@@ -326,7 +326,7 @@ export default function TransformsTab() {
         </div>
         <button
           onClick={() => { setShowCreate(true); setCreateError('') }}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-black text-white text-sm rounded-lg hover:bg-gray-800"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-6 text-white text-sm rounded-lg hover:bg-brand-5"
         >
           <Plus size={14} /> {t('transformsTab.new_pipeline')}
         </button>
@@ -453,7 +453,7 @@ export default function TransformsTab() {
       )}
 
       {showCreate && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-[#14141A]/45 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg shadow-lg p-6 w-[440px]">
             <h3 className="font-semibold mb-4">{t('transformsTab.create_title')}</h3>
             <div className="space-y-3">
@@ -488,7 +488,7 @@ export default function TransformsTab() {
                       type="button"
                       onClick={() => setCreateRoute(r)}
                       className={`flex-1 text-xs px-3 py-2 rounded-lg border transition-colors ${
-                        createRoute === r ? 'bg-black text-white border-black' : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                        createRoute === r ? 'bg-brand-6 text-white border-brand-6' : 'border-gray-200 text-gray-600 hover:bg-gray-50'
                       }`}
                     >
                       {r === 'A' ? t('transformsTab.path_a') : r === 'B' ? t('transformsTab.path_b') : t('transformsTab.path_c')}
@@ -510,7 +510,7 @@ export default function TransformsTab() {
                 type="button"
                 onClick={handleCreate}
                 disabled={creating}
-                className="px-4 py-2 bg-black text-white rounded-lg text-sm disabled:opacity-50"
+                className="px-4 py-2 bg-brand-6 text-white rounded-lg text-sm disabled:opacity-50"
               >
                 {creating ? t('transformsTab.creating') : t('common.create')}
               </button>

@@ -5,7 +5,19 @@ import { useTranslation } from 'react-i18next'
 import { modelApi } from '@/api/ontologies'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import type { ModelConfig } from '@/types/ontology'
-import { Trash2, TestTube2, Plus, Pencil, X, Loader2 } from 'lucide-react'
+import { Trash2, TestTube2, Plus, Pencil, Loader2, Cpu } from 'lucide-react'
+import {
+  Button,
+  Card,
+  Input,
+  Select,
+  Textarea,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui'
 
 const CONFIG_TYPES = [
   { value: 'llm', labelKey: 'model.config_type_llm' },
@@ -136,7 +148,7 @@ export default function ModelsPage() {
     },
     onError: (err: unknown, id) => {
       const err2 = err as { detail?: string }
-      setTestResult(prev => ({ ...prev, [id]: { msg: `❌ ${err2?.detail || t('model.connection_failed')}`, ok: false } }))
+      setTestResult(prev => ({ ...prev, [id]: { msg: err2?.detail || t('model.connection_failed'), ok: false } }))
     },
   })
 
@@ -168,128 +180,259 @@ export default function ModelsPage() {
   }
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-semibold">{t('model.title')}</h2>
-        <button onClick={() => { setShowCreate(true); reset({ config_type: 'llm', provider: 'openai', ocr_enabled: 'false', ocr_lang: 'ch', ocr_device: 'cpu' }); setFormTags([]) }}
-          className="flex items-center gap-2 bg-black text-white px-4 py-2 rounded-lg text-sm">
-          <Plus size={14} /> {t('model.create')}
-        </button>
+    <div className="space-y-6">
+      {/* ── Apple Clean Header ── */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="flex items-baseline gap-2.5">
+          <h2 className="text-[26px] font-semibold tracking-tight text-ink-primary leading-tight">
+            {t('model.title')}
+          </h2>
+          <span className="text-xs font-medium tabular-nums text-ink-disabled px-2 py-0.5 rounded-full bg-black/[0.045]">
+            {(models as ModelConfig[]).length}
+          </span>
+        </div>
+        <Button
+          variant="primary"
+          size="md"
+          onClick={() => {
+            setShowCreate(true)
+            reset({ config_type: 'llm', provider: 'openai', ocr_enabled: 'false', ocr_lang: 'ch', ocr_device: 'cpu' })
+            setFormTags([])
+          }}
+        >
+          <Plus size={15} strokeWidth={2} />
+          <span>{t('model.create')}</span>
+        </Button>
       </div>
 
-      <div className="grid gap-4">
-        {isLoading ? <p className="text-gray-400 text-sm">{t('common.loading')}</p> :
-          (models as ModelConfig[]).map(m => (
-            <div key={m.id} className="bg-white border rounded-lg p-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <h3 className="font-semibold">{m.name}</h3>
-                  <p className="text-sm text-gray-500">{typeLabel(m.config_type, t)} · {m.provider}{m.api_base ? ` · ${m.api_base}` : ''}</p>
-                  {m.models?.length > 0 && (
-                    <div className="flex gap-1 mt-2 flex-wrap">
-                      {m.models.map(mn => <span key={mn} className="bg-gray-100 text-gray-700 text-xs px-2 py-0.5 rounded">{mn}</span>)}
-                    </div>
-                  )}
-                  {((m.options?.usage_tags as string[]) || []).length > 0 && (
-                    <div className="flex gap-1 flex-wrap mt-1">
-                      {((m.options?.usage_tags as string[]) || []).map((tag: string) => (
-                        <span key={tag} className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{tag}</span>
-                      ))}
-                    </div>
-                  )}
-                  {testResult[m.id] && <p className={`text-xs mt-1 ${testResult[m.id].ok ? 'text-green-600' : 'text-amber-600'}`}>{testResult[m.id].msg}</p>}
+      {/* ── 2-Column Apple Model Cards ── */}
+      {isLoading ? (
+        <p className="text-ink-disabled text-sm">{t('common.loading')}</p>
+      ) : (models as ModelConfig[]).length === 0 ? (
+        <Card className="p-14 text-center space-y-2.5">
+          <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-black/[0.04] text-ink-disabled mx-auto">
+            <Cpu size={22} strokeWidth={1.75} />
+          </span>
+          <p className="text-ink-disabled text-sm">{t('model.empty')}</p>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {(models as ModelConfig[]).map(m => (
+            <Card key={m.id} className="overflow-hidden flex flex-col justify-between hover:shadow-[0_6px_20px_rgba(0,0,0,0.05)] transition-shadow">
+              <div className="p-5 space-y-3.5">
+                <div className="flex items-start gap-3 min-w-0">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-6/[0.09] text-brand-6 shrink-0">
+                    <Cpu size={19} strokeWidth={1.75} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-semibold text-[15px] text-ink-primary truncate">{m.name}</h3>
+                    <p className="text-xs text-ink-secondary mt-0.5">
+                      {typeLabel(m.config_type, t)} · {m.provider}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex gap-2 shrink-0">
-                  <button onClick={() => testMut.mutate(m.id)} disabled={testMut.isPending} className="inline-flex items-center gap-1 px-2.5 py-1.5 border rounded text-xs hover:bg-gray-50 disabled:opacity-50"><TestTube2 size={13} />{t('model.test_short')}</button>
-                  <button onClick={() => openEdit(m)} className="inline-flex items-center gap-1 px-2.5 py-1.5 border rounded text-xs hover:bg-gray-50 text-blue-600"><Pencil size={13} />{t('common.edit')}</button>
-                  <button onClick={() => { setDeleteError(''); setDeleteTarget(m) }} className="inline-flex items-center gap-1 px-2.5 py-1.5 border rounded text-xs hover:bg-gray-50 text-red-500"><Trash2 size={13} />{t('common.delete')}</button>
-                </div>
-              </div>
-            </div>
-          ))
-        }
-        {!isLoading && (models as ModelConfig[]).length === 0 && (
-          <div className="bg-white border rounded-lg p-8 text-center text-gray-400">{t('model.empty')}</div>
-        )}
-      </div>
 
-      {/* 新建弹窗 */}
-      {showCreate && <ModelFormModal title={t('model.create')} onClose={() => { setShowCreate(false); setCreateError('') }} onSubmit={(d: ModelFormValues) => createMut.mutate(d)}
-        isPending={createMut.isPending} formTags={formTags} setFormTags={setFormTags} register={register}
-        handleSubmit={handleSubmit} configType={createConfigType} setValue={setCreateValue} error={createError} />}
+                {m.api_base && (
+                  <p className="text-xs font-mono text-ink-secondary truncate bg-black/[0.03] rounded-xl px-3 py-1.5" title={m.api_base}>
+                    {m.api_base}
+                  </p>
+                )}
 
-      {/* 编辑弹窗 */}
-      {editTarget && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={() => setEditTarget(null)}>
-          <div className="bg-white rounded-lg shadow-lg p-6 w-[480px] max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="font-semibold">{t('model.edit_title')}</h3>
-              <button onClick={() => setEditTarget(null)} className="text-gray-400 hover:text-black"><X size={16} /></button>
-            </div>
-            <form onSubmit={handleEditSubmit(d => updateMut.mutate({ id: editTarget.id, data: { ...d, api_key: d.api_key || undefined } }))} className="space-y-3">
-              <div><label className="block text-sm font-medium mb-1">{t('model.name')} *</label>
-                <input {...regEdit('name', { required: true })} className="w-full border rounded-lg px-3 py-2 text-sm" /></div>
-              <div><label className="block text-sm font-medium mb-1">{t('model.config_type_label')} *</label>
-                <select {...regEdit('config_type', { required: true, onChange: e => setValue('provider', PROVIDERS[e.target.value]?.[0]?.value || 'custom') })} className="w-full border rounded-lg px-3 py-2 text-sm">
-                  {CONFIG_TYPES.map(ct => <option key={ct.value} value={ct.value}>{t(ct.labelKey)}</option>)}
-                </select></div>
-              <div><label className="block text-sm font-medium mb-1">Provider *</label>
-                <select {...regEdit('provider', { required: true })} className="w-full border rounded-lg px-3 py-2 text-sm">
-                  {(PROVIDERS[editConfigType] || PROVIDERS.llm).map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
-                </select></div>
-              <div><label className="block text-sm font-medium mb-1">{t('model.api_key_hint')}</label>
-                <input {...regEdit('api_key')} type="password" autoComplete="new-password" className="w-full border rounded-lg px-3 py-2 text-sm" /></div>
-              <div><label className="block text-sm font-medium mb-1">{t('model.api_base')}</label>
-                <input {...regEdit('api_base')} className="w-full border rounded-lg px-3 py-2 text-sm" /></div>
-              <div><label className="block text-sm font-medium mb-1">{t('model.models_label')}</label>
-                <textarea {...regEdit('models_str')} rows={3} className="w-full border rounded-lg px-3 py-2 text-sm font-mono" /></div>
-              {editConfigType === 'ocr' && (
-                <div className="grid grid-cols-3 gap-3">
-                  <div><label className="block text-sm font-medium mb-1">{t('model.ocr_enabled_label')}</label>
-                    <select {...regEdit('ocr_enabled')} className="w-full border rounded-lg px-3 py-2 text-sm">
-                      <option value="false">{t('model.opt_disabled')}</option><option value="true">{t('model.opt_enabled')}</option>
-                    </select></div>
-                  <div><label className="block text-sm font-medium mb-1">{t('model.ocr_lang_label')}</label>
-                    <input {...regEdit('ocr_lang')} placeholder="ch" className="w-full border rounded-lg px-3 py-2 text-sm" /></div>
-                  <div><label className="block text-sm font-medium mb-1">{t('model.device_label')}</label>
-                    <select {...regEdit('ocr_device')} className="w-full border rounded-lg px-3 py-2 text-sm">
-                      <option value="cpu">CPU</option><option value="gpu">GPU</option>
-                    </select></div>
-                </div>
-              )}
-              <div><label className="block text-sm font-medium mb-1">{t('model.advanced_json_label')}</label>
-                <textarea {...regEdit('options_json')} rows={3} placeholder={'{"timeout": 30}'} className="w-full border rounded-lg px-3 py-2 text-sm font-mono" /></div>
-              <div><label className="text-xs text-gray-500 mb-2 block">{t('model.usage_tags_label')}</label>
-                <div className="flex flex-wrap gap-2">
-                  {USAGE_TAGS.map(tag => {
-                    const sel = editTags.includes(tag)
-                    return <button key={tag} type="button" onClick={() => setEditTags(prev => sel ? prev.filter(tg => tg !== tag) : [...prev, tag])}
-                      className={`text-xs px-3 py-1.5 rounded-full border ${sel ? 'bg-black text-white border-black' : 'border-gray-200 text-gray-600'}`}>{tag}</button>
-                  })}
-                </div></div>
-              <div className="flex justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setEditTarget(null)} className="px-4 py-2 border rounded-lg text-sm">{t('common.cancel')}</button>
-                <button type="submit" disabled={updateMut.isPending} className="flex items-center gap-1.5 px-4 py-2 bg-black text-white rounded-lg text-sm disabled:opacity-50">
-                  {updateMut.isPending && <Loader2 size={13} className="animate-spin" />}{t('common.save')}
-                </button>
+                {m.models?.length > 0 && (
+                  <div className="flex gap-1.5 flex-wrap">
+                    {m.models.map(mn => (
+                      <span key={mn} className="bg-brand-6/[0.08] text-brand-7 font-mono text-[11px] px-2.5 py-0.5 rounded-full">
+                        {mn}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {((m.options?.usage_tags as string[]) || []).length > 0 && (
+                  <div className="flex gap-1.5 flex-wrap">
+                    {((m.options?.usage_tags as string[]) || []).map((tag: string) => (
+                      <span key={tag} className="text-[11px] bg-black/[0.045] text-ink-secondary px-2.5 py-0.5 rounded-full">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {testResult[m.id] && (
+                  <div
+                    className={`rounded-xl px-3 py-2 text-xs ${
+                      testResult[m.id].ok
+                        ? 'bg-[#34C759]/[0.1] text-[#1A7F37]'
+                        : 'bg-[#FF3B30]/[0.08] text-[#D70015]'
+                    }`}
+                  >
+                    {testResult[m.id].msg}
+                  </div>
+                )}
               </div>
-            </form>
-          </div>
+
+              <div className="px-5 py-3 bg-[#FAFAFC] border-t border-black/[0.06] flex items-center justify-end gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => testMut.mutate(m.id)}
+                  disabled={testMut.isPending}
+                >
+                  <TestTube2 size={13} strokeWidth={1.75} />
+                  <span>{t('model.test_short')}</span>
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => openEdit(m)}>
+                  <Pencil size={13} strokeWidth={1.75} />
+                  <span>{t('common.edit')}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => { setDeleteError(''); setDeleteTarget(m) }}
+                  className="text-[#D70015] hover:bg-[#FF3B30]/[0.08] hover:text-[#D70015]"
+                >
+                  <Trash2 size={13} strokeWidth={1.75} />
+                  <span>{t('common.delete')}</span>
+                </Button>
+              </div>
+            </Card>
+          ))}
         </div>
       )}
 
-      <ConfirmDialog open={!!deleteTarget} title={t('model.confirm_delete')} message={t('model.confirm_delete_msg', { name: deleteTarget?.name })}
+      {/* 新建弹窗 (Radix UI Dialog) */}
+      <ModelFormModal
+        open={showCreate}
+        title={t('model.create')}
+        onClose={() => { setShowCreate(false); setCreateError('') }}
+        onSubmit={(d: ModelFormValues) => createMut.mutate(d)}
+        isPending={createMut.isPending}
+        formTags={formTags}
+        setFormTags={setFormTags}
+        register={register}
+        handleSubmit={handleSubmit}
+        configType={createConfigType}
+        setValue={setCreateValue}
+        error={createError}
+      />
+
+      {/* 编辑弹窗 (Radix UI Dialog) */}
+      <Dialog open={!!editTarget} onOpenChange={(nextOpen) => { if (!nextOpen) setEditTarget(null) }}>
+        <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>{t('model.edit_title')}</DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={handleEditSubmit(d => editTarget && updateMut.mutate({ id: editTarget.id, data: { ...d, api_key: d.api_key || undefined } }))}
+            className="flex flex-col overflow-hidden"
+          >
+            <div className="px-6 py-4 space-y-3.5 overflow-y-auto">
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-ink-secondary">{t('model.name')} *</label>
+                <Input {...regEdit('name', { required: true })} />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-ink-secondary">{t('model.config_type_label')} *</label>
+                <Select {...regEdit('config_type', { required: true, onChange: e => setValue('provider', PROVIDERS[e.target.value]?.[0]?.value || 'custom') })}>
+                  {CONFIG_TYPES.map(ct => <option key={ct.value} value={ct.value}>{t(ct.labelKey)}</option>)}
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-ink-secondary">Provider *</label>
+                <Select {...regEdit('provider', { required: true })}>
+                  {(PROVIDERS[editConfigType] || PROVIDERS.llm).map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-ink-secondary">{t('model.api_key_hint')}</label>
+                <Input {...regEdit('api_key')} type="password" autoComplete="new-password" />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-ink-secondary">{t('model.api_base')}</label>
+                <Input {...regEdit('api_base')} />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-ink-secondary">{t('model.models_label')}</label>
+                <Textarea {...regEdit('models_str')} rows={3} className="font-mono" />
+              </div>
+              {editConfigType === 'ocr' && (
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-ink-secondary">{t('model.ocr_enabled_label')}</label>
+                    <Select {...regEdit('ocr_enabled')}>
+                      <option value="false">{t('model.opt_disabled')}</option>
+                      <option value="true">{t('model.opt_enabled')}</option>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-ink-secondary">{t('model.ocr_lang_label')}</label>
+                    <Input {...regEdit('ocr_lang')} placeholder="ch" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-ink-secondary">{t('model.device_label')}</label>
+                    <Select {...regEdit('ocr_device')}>
+                      <option value="cpu">CPU</option>
+                      <option value="gpu">GPU</option>
+                    </Select>
+                  </div>
+                </div>
+              )}
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-ink-secondary">{t('model.advanced_json_label')}</label>
+                <Textarea {...regEdit('options_json')} rows={3} placeholder={'{"timeout": 30}'} className="font-mono" />
+              </div>
+              <div className="space-y-2">
+                <label className="block text-xs font-medium text-ink-secondary">{t('model.usage_tags_label')}</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {USAGE_TAGS.map(tag => {
+                    const sel = editTags.includes(tag)
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => setEditTags(prev => sel ? prev.filter(tg => tg !== tag) : [...prev, tag])}
+                        className={`text-xs px-3 py-1 rounded-full transition-colors ${
+                          sel
+                            ? 'bg-brand-6 text-white font-medium'
+                            : 'bg-black/[0.045] text-ink-secondary hover:bg-brand-6/[0.1] hover:text-brand-7'
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setEditTarget(null)}>
+                {t('common.cancel')}
+              </Button>
+              <Button type="submit" variant="primary" size="sm" disabled={updateMut.isPending}>
+                {updateMut.isPending && <Loader2 size={13} className="animate-spin" />}
+                <span>{t('common.save')}</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title={t('model.confirm_delete')}
+        message={t('model.confirm_delete_msg', { name: deleteTarget?.name })}
         error={deleteError}
         onConfirm={() => deleteTarget && deleteMut.mutate(deleteTarget.id)}
-        onCancel={() => { setDeleteTarget(null); setDeleteError('') }} />
+        onCancel={() => { setDeleteTarget(null); setDeleteError('') }}
+      />
     </div>
   )
 }
 
-/** 新建模型表单弹窗 */
 function ModelFormModal({
-  title, onClose, onSubmit, isPending, formTags, setFormTags, register, handleSubmit, configType, setValue, error,
+  open, title, onClose, onSubmit, isPending, formTags, setFormTags, register, handleSubmit, configType, setValue, error,
 }: {
+  open: boolean
   title: string
   onClose: () => void
   onSubmit: (values: ModelFormValues) => void
@@ -304,57 +447,106 @@ function ModelFormModal({
 }) {
   const { t } = useTranslation()
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={onClose}>
-      <div className="bg-white rounded-lg shadow-lg p-6 w-[480px] max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-        <h3 className="font-semibold mb-4">{title}</h3>
-        {error && <div className="mb-3 p-2.5 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">{error}</div>}
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-          <div><label className="block text-sm font-medium mb-1">{t('model.name')} *</label>
-            <input {...register('name', { required: true })} className="w-full border rounded-lg px-3 py-2 text-sm" /></div>
-          <div><label className="block text-sm font-medium mb-1">{t('model.config_type_label')} *</label>
-            <select {...register('config_type', { required: true, onChange: e => setValue('provider', PROVIDERS[e.target.value]?.[0]?.value || 'custom') })} className="w-full border rounded-lg px-3 py-2 text-sm">
-              {CONFIG_TYPES.map(ct => <option key={ct.value} value={ct.value}>{t(ct.labelKey)}</option>)}
-            </select></div>
-          <div><label className="block text-sm font-medium mb-1">Provider *</label>
-            <select {...register('provider', { required: true })} className="w-full border rounded-lg px-3 py-2 text-sm">
-              {(PROVIDERS[configType] || PROVIDERS.llm).map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
-            </select></div>
-          <div><label className="block text-sm font-medium mb-1">{t('model.api_key')}</label>
-            <input {...register('api_key')} type="password" className="w-full border rounded-lg px-3 py-2 text-sm" /></div>
-          <div><label className="block text-sm font-medium mb-1">{t('model.api_base')}</label>
-            <input {...register('api_base')} placeholder="https://api.openai.com/v1" className="w-full border rounded-lg px-3 py-2 text-sm" /></div>
-          <div><label className="block text-sm font-medium mb-1">{t('model.models_label')}</label>
-            <textarea {...register('models_str')} rows={3} placeholder="gpt-4o&#10;gpt-4o-mini" className="w-full border rounded-lg px-3 py-2 text-sm font-mono" /></div>
-          {configType === 'ocr' && (
-            <div className="grid grid-cols-3 gap-3">
-              <div><label className="block text-sm font-medium mb-1">{t('model.ocr_enabled_label')}</label>
-                <select {...register('ocr_enabled')} className="w-full border rounded-lg px-3 py-2 text-sm">
-                  <option value="false">{t('model.opt_disabled')}</option><option value="true">{t('model.opt_enabled')}</option>
-                </select></div>
-              <div><label className="block text-sm font-medium mb-1">{t('model.ocr_lang_label')}</label>
-                <input {...register('ocr_lang')} placeholder="ch" className="w-full border rounded-lg px-3 py-2 text-sm" /></div>
-              <div><label className="block text-sm font-medium mb-1">{t('model.device_label')}</label>
-                <select {...register('ocr_device')} className="w-full border rounded-lg px-3 py-2 text-sm">
-                  <option value="cpu">CPU</option><option value="gpu">GPU</option>
-                </select></div>
+    <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) onClose() }}>
+      <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col overflow-hidden">
+          <div className="px-6 py-4 space-y-3.5 overflow-y-auto">
+            {error && (
+              <div className="rounded-xl p-3 bg-[#FF3B30]/[0.07] border border-[#FF3B30]/20 text-[#D70015] text-xs">
+                {error}
+              </div>
+            )}
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-ink-secondary">{t('model.name')} *</label>
+              <Input {...register('name', { required: true })} />
             </div>
-          )}
-          <div><label className="block text-sm font-medium mb-1">{t('model.advanced_json_label')}</label>
-            <textarea {...register('options_json')} rows={3} placeholder={'{"timeout": 30}'} className="w-full border rounded-lg px-3 py-2 text-sm font-mono" /></div>
-          <div><label className="text-xs text-gray-500 mb-2 block">{t('model.usage_tags_label')}</label>
-            <div className="flex flex-wrap gap-2">{[...USAGE_TAGS].map(tag => {
-              const sel = formTags.includes(tag)
-              return <button key={tag} type="button" onClick={() => setFormTags((prev: string[]) => sel ? prev.filter((tg: string) => tg !== tag) : [...prev, tag])}
-                className={`text-xs px-3 py-1.5 rounded-full border ${sel ? 'bg-black text-white border-black' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>{tag}</button>
-            })}</div></div>
-          <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 border rounded-lg text-sm">{t('common.cancel')}</button>
-            <button type="submit" disabled={isPending} className="flex items-center gap-1.5 px-4 py-2 bg-black text-white rounded-lg text-sm disabled:opacity-50">
-              {isPending && <Loader2 size={13} className="animate-spin" />}{t('common.save')}
-            </button>
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-ink-secondary">{t('model.config_type_label')} *</label>
+              <Select {...register('config_type', { required: true, onChange: e => setValue('provider', PROVIDERS[e.target.value]?.[0]?.value || 'custom') })}>
+                {CONFIG_TYPES.map(ct => <option key={ct.value} value={ct.value}>{t(ct.labelKey)}</option>)}
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-ink-secondary">Provider *</label>
+              <Select {...register('provider', { required: true })}>
+                {(PROVIDERS[configType] || PROVIDERS.llm).map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-ink-secondary">{t('model.api_key')}</label>
+              <Input {...register('api_key')} type="password" />
+            </div>
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-ink-secondary">{t('model.api_base')}</label>
+              <Input {...register('api_base')} placeholder="https://api.openai.com/v1" />
+            </div>
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-ink-secondary">{t('model.models_label')}</label>
+              <Textarea {...register('models_str')} rows={3} placeholder={'gpt-4o\ngpt-4o-mini'} className="font-mono" />
+            </div>
+            {configType === 'ocr' && (
+              <div className="grid grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-ink-secondary">{t('model.ocr_enabled_label')}</label>
+                  <Select {...register('ocr_enabled')}>
+                    <option value="false">{t('model.opt_disabled')}</option>
+                    <option value="true">{t('model.opt_enabled')}</option>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-ink-secondary">{t('model.ocr_lang_label')}</label>
+                  <Input {...register('ocr_lang')} placeholder="ch" />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-ink-secondary">{t('model.device_label')}</label>
+                  <Select {...register('ocr_device')}>
+                    <option value="cpu">CPU</option>
+                    <option value="gpu">GPU</option>
+                  </Select>
+                </div>
+              </div>
+            )}
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-ink-secondary">{t('model.advanced_json_label')}</label>
+              <Textarea {...register('options_json')} rows={3} placeholder={'{"timeout": 30}'} className="font-mono" />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-xs font-medium text-ink-secondary">{t('model.usage_tags_label')}</label>
+              <div className="flex flex-wrap gap-1.5">
+                {[...USAGE_TAGS].map(tag => {
+                  const sel = formTags.includes(tag)
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => setFormTags((prev: string[]) => sel ? prev.filter((tg: string) => tg !== tag) : [...prev, tag])}
+                      className={`text-xs px-3 py-1 rounded-full transition-colors ${
+                        sel
+                          ? 'bg-brand-6 text-white font-medium'
+                          : 'bg-black/[0.045] text-ink-secondary hover:bg-brand-6/[0.1] hover:text-brand-7'
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
           </div>
+          <DialogFooter>
+            <Button type="button" variant="secondary" size="sm" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" variant="primary" size="sm" disabled={isPending}>
+              {isPending && <Loader2 size={13} className="animate-spin" />}
+              <span>{t('common.save')}</span>
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

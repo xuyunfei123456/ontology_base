@@ -139,7 +139,7 @@ export default function AgentInfoTab({ agentId, activeVersion, versions, canEdit
 
       {canEdit && (
         <button type="button" disabled={saving || !dirty} onClick={save}
-          className="bg-black text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-gray-800 disabled:opacity-40">
+          className="bg-brand-6 text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-brand-5 disabled:opacity-40">
           {saving ? t('agent.info.saving', '保存中…') : t('agent.info.save', '保存')}
         </button>
       )}

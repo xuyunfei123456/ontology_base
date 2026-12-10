@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "canvasId": "c_fd5dce67c3604d6e",
+  "savedAt": "2026-12-09T03:36:50.005Z",
+  "windows": [
+    {
+      "index": 1,
+      "name": "antigravity",
+      "layout": "d967,80x24,0,0,28",
+      "panes": [
+        {
+          "index": 1,
+          "cwd": "C:/code/ontology_base",
+          "command": null,
+          "paneId": "%28",
+          "gui": {
+            "agent": "antigravity",
+            "form": "gui",
+            "key": "2b55d2dc-6cab-43dd-945a-7e4ae1dbdf55"
+          }
+        }
+      ],
+      "windowId": "w_c8ad1545084de557"
+    }
+  ]
+}
