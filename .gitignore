@@ -53,6 +53,7 @@ scripts/.star-history-cache.json
 # Internal / agent-only files (不进行 git 同步)
 # Personal Codex model routing and agent configuration; keep local and do not push to GitHub.
 .codex/
+.canvasagents/
 AGENTS.md
 CLAUDE.md
 nano-ontoprompt-requirements.md
